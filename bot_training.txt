@@ -1,0 +1,16 @@
+# Xbot Natural Language Training Knowledge Base
+# Add, edit, or remove any lines freely.
+
+Rule: When standing idle, keep both shoulders lowered naturally to the sides (78 degrees down), elbows bent slightly (14 degrees), and feet planted firmly on the floor without jumping.
+Rule: Never twist the upper arm when asked to bend or lower the shoulder or elbow; lowering moves the arm down toward the hip, and bending the elbow folds the forearm forward.
+Rule: Keep feet grounded on the floor unless explicitly asked to jump.
+
+Pose "relax": Lower both arms down 78 degrees to the sides, bend both elbows 14 degrees, upright spine, feet planted.
+Pose "t-pose": Raise both arms straight out horizontally 0 degrees down, straighten both elbows 0 degrees, upright spine.
+Pose "wave": Lower left arm 78 degrees to the side, raise right arm up -65 degrees and forward 25 degrees with right arm twist -75 degrees, bend right elbow 85 degrees, and animate wave.
+Pose "salute": Lower left arm 78 degrees to the side, raise right arm forward 65 degrees and down 45 degrees with twist -45 degrees, bend right elbow 115 degrees toward forehead.
+Pose "cross arms": Lower both arms 68 degrees and forward 42 degrees, bend both elbows 95 degrees inward across chest.
+Pose "squat": Lower both arms 60 degrees and forward 45 degrees, bend both elbows 55 degrees, swing both thighs forward 58 degrees, bend both knees 75 degrees, lean torso forward 18 degrees.
+Pose "sit": Lower both arms 75 degrees and forward 30 degrees, bend both elbows 65 degrees, swing both thighs forward 88 degrees, bend both knees 88 degrees, upright torso.
+Pose "walk": Swing arms and legs smoothly in place with both shoulders lowered 78 degrees and elbows bent 22 degrees, without jumping.
+Pose "guard": Lower both arms 55 degrees and forward 65 degrees, bend both elbows 105 degrees, lean torso forward 10 degrees.
