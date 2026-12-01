@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xbot Gemini AI Body Controller</title>
+  <title>Xbot Gemini AI + Full-Body IK Controller</title>
   <style>
     :root {
       --bg: #0e1218;
@@ -23,31 +23,38 @@
       background: var(--bg);
       color: var(--text);
       display: grid;
-      grid-template-columns: 1fr 410px;
+      grid-template-columns: 1fr 420px;
       height: 100vh;
       overflow: hidden;
     }
-    #viewport {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-    }
-    #statusBadge {
+    #viewport { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    #topHud {
       position: absolute;
       top: 12px;
       left: 12px;
-      background: rgba(22, 28, 38, 0.9);
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 6;
+      flex-wrap: wrap;
+    }
+    .hudPill {
+      pointer-events: auto;
+      background: rgba(20, 26, 36, 0.9);
       border: 1px solid var(--border);
-      padding: 8px 12px;
+      padding: 7px 10px;
       border-radius: 8px;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
       backdrop-filter: blur(6px);
-      z-index: 5;
-      max-width: calc(100% - 24px);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
     }
-    /* Always-visible floating free-command & criticism bar */
     #floatingCommandBar {
       position: absolute;
       left: 14px;
@@ -64,11 +71,7 @@
       flex-direction: column;
       gap: 6px;
     }
-    #floatingCommandBar form {
-      display: flex;
-      gap: 8px;
-      width: 100%;
-    }
+    #floatingCommandBar form { display: flex; gap: 8px; width: 100%; }
     #cmdInput {
       flex: 1;
       background: #0c1017;
@@ -83,7 +86,6 @@
     .barHint {
       display: flex;
       justify-content: space-between;
-      align-items: center;
       font-size: 11.5px;
       color: var(--muted);
       gap: 8px;
@@ -96,37 +98,33 @@
       flex-direction: column;
       height: 100vh;
       padding: 12px;
-      gap: 10px;
+      gap: 9px;
       overflow-y: auto;
     }
-    h2 { margin: 0; font-size: 15px; }
+    h2 { margin: 0; font-size: 14.5px; }
     .card {
       background: #111620;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px;
+      padding: 9px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
-    .sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+    .sub { font-size: 11.5px; color: var(--muted); line-height: 1.38; }
     .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     button {
       background: #222c3d;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 7px 11px;
+      padding: 6px 10px;
       font-size: 12px;
       cursor: pointer;
     }
     button:hover { border-color: var(--accent); }
-    button.primary {
-      background: var(--accent);
-      color: #061322;
-      border-color: var(--accent);
-      font-weight: 700;
-    }
+    button.primary { background: var(--accent); color: #061322; border-color: var(--accent); font-weight: 700; }
+    button.active { background: var(--ok); color: #052016; border-color: var(--ok); font-weight: 700; }
     button:disabled { opacity: 0.55; cursor: wait; }
     input[type="text"], input[type="password"], select, textarea {
       width: 100%;
@@ -142,24 +140,24 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11.5px;
       line-height: 1.45;
-      min-height: 165px;
+      min-height: 145px;
       resize: vertical;
     }
     #log {
       background: #0c1017;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 9px;
-      min-height: 140px;
-      max-height: 200px;
+      padding: 8px;
+      min-height: 120px;
+      max-height: 170px;
       overflow-y: auto;
       font-size: 12px;
       line-height: 1.45;
     }
     .msg-user { color: var(--accent); margin-bottom: 4px; }
-    .msg-bot { color: var(--ok); margin-bottom: 7px; }
-    .msg-sys { color: var(--warn); margin-bottom: 7px; }
-    .msg-err { color: var(--err); margin-bottom: 7px; }
+    .msg-bot { color: var(--ok); margin-bottom: 6px; }
+    .msg-sys { color: var(--warn); margin-bottom: 6px; }
+    .msg-err { color: var(--err); margin-bottom: 6px; }
     details {
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -183,16 +181,25 @@
 </head>
 <body>
   <div id="viewport">
-    <div id="statusBadge">Loading Xbot.glb and bot_training.txt...</div>
+    <div id="topHud">
+      <div id="statusBadge" class="hudPill">Loading Xbot.glb and bot_training.txt...</div>
+      <div class="hudPill">
+        <button id="toggleIkBtn" type="button" class="active">IK Drag: ON</button>
+        <button id="saveIkPoseBtn" type="button">Save Pose to Training</button>
+        <button id="resetPoseBtn" type="button">Reset Stand</button>
+        <button id="uploadGlbBtn" type="button">Load Custom .glb</button>
+        <input id="glbFileInput" type="file" accept=".glb,.gltf" style="display:none;" />
+      </div>
+    </div>
 
     <div id="floatingCommandBar">
       <form id="cmdForm">
-        <input id="cmdInput" type="text" placeholder="Type ANY free command or criticism (e.g. 'scratch your head', 'no, bend your elbow instead of twisting')..." autocomplete="off" />
+        <input id="cmdInput" type="text" placeholder="Type ANY command or criticism (e.g. 'high kick', 'lay on the floor', 'jump and wave', 'bend left elbow more')..." autocomplete="off" />
         <button id="sendBtn" class="primary" type="submit">Send</button>
       </form>
       <div class="barHint">
         <span id="brainIndicator">Brain: Waiting for Gemini API key (local fallback active)</span>
-        <span>Tip: Any criticism auto-learns into <code>bot_training.txt</code></span>
+        <span>Drag colored IK spheres on Hands, Feet, Head &amp; Hips to sculpt poses</span>
       </div>
     </div>
   </div>
@@ -201,23 +208,32 @@
     <div class="card">
       <h2>Gemini AI Brain</h2>
       <input id="geminiKeyInput" type="password" placeholder="Paste Gemini API Key (saved locally in browser)" />
-      <div class="row" style="flex-wrap: nowrap;">
-        <select id="geminiModelSelect">
-          <option value="gemini-3.8-flash">Gemini 3.8 Flash (gemini-3.8-flash)</option>
-          <option value="gemini-3.6-flash">Gemini 3.6 Flash (gemini-3.6-flash)</option>
-          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)</option>
-          <option value="gemini-3.5-flash">Gemini 3.5 Flash (gemini-3.5-flash)</option>
-          <option value="custom">Custom Model ID...</option>
-        </select>
-      </div>
-      <input id="customModelInput" type="text" placeholder="Custom Gemini model ID (e.g. gemini-3.8-flash)" style="display:none;" />
+      <select id="geminiModelSelect">
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash (gemini-3.8-flash)</option>
+        <option value="gemini-3.6-flash">Gemini 3.6 Flash (gemini-3.6-flash)</option>
+        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)</option>
+        <option value="gemini-3.5-flash">Gemini 3.5 Flash (gemini-3.5-flash)</option>
+        <option value="custom">Custom Model ID...</option>
+      </select>
+      <input id="customModelInput" type="text" placeholder="Custom Gemini model ID" style="display:none;" />
       <label class="sub" style="display:flex; gap:6px; align-items:center; cursor:pointer;">
         <input id="autoFallbackCheck" type="checkbox" checked />
-        Auto-fallback (3.8 → 3.6 → 3.5 Flash-Lite) if a model is deprecated/busy
+        Auto-fallback (3.8 → 3.6 → 3.5 Flash-Lite) if a model fails
       </label>
     </div>
 
     <div id="log"></div>
+
+    <details>
+      <summary>Hand &amp; Finger Presets</summary>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" data-hand="open">Open Hands</button>
+        <button type="button" data-hand="fist">Fists</button>
+        <button type="button" data-hand="point">Right Point</button>
+        <button type="button" data-hand="peace">Peace Sign</button>
+        <button type="button" data-hand="thumbsup">Thumbs Up</button>
+      </div>
+    </details>
 
     <div class="card">
       <div class="row" style="justify-content: space-between;">
@@ -232,17 +248,16 @@
     </div>
 
     <details>
-      <summary>Quick Poses from bot_training.txt (optional shortcuts)</summary>
+      <summary>Quick Poses from bot_training.txt</summary>
       <div class="row" id="poseButtons" style="margin-top:8px;"></div>
     </details>
 
     <details>
       <summary>Push learned bot_training.txt directly to GitHub</summary>
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
-        <div class="sub">Enter your repo + fine-grained PAT (Contents: Read &amp; Write) to commit directly to <code>bot_training.txt</code>.</div>
         <input id="ghRepo" type="text" placeholder="owner/repo (e.g. username/xbot-ai)" />
         <input id="ghBranch" type="text" value="main" placeholder="branch (e.g. main)" />
-        <input id="ghToken" type="password" placeholder="GitHub Token" />
+        <input id="ghToken" type="password" placeholder="GitHub Token (Contents: Read &amp; Write)" />
         <button id="ghPushBtn" type="button">Commit bot_training.txt to GitHub</button>
       </div>
     </details>
@@ -254,7 +269,7 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const XBOT_URL = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Xbot.glb';
-    const STORAGE_KEY = 'xbot_bot_training_txt_v2';
+    const STORAGE_KEY = 'xbot_bot_training_txt_v3';
     const GEMINI_KEY_STORAGE = 'xbot_gemini_api_key_v1';
     const GEMINI_MODEL_STORAGE = 'xbot_gemini_model_v1';
 
@@ -270,6 +285,7 @@
     const geminiModelSelect = document.getElementById('geminiModelSelect');
     const customModelInput = document.getElementById('customModelInput');
     const autoFallbackCheck = document.getElementById('autoFallbackCheck');
+    const toggleIkBtn = document.getElementById('toggleIkBtn');
 
     function addLog(text, cls = 'msg-bot') {
       const div = document.createElement('div');
@@ -279,7 +295,7 @@
       logEl.scrollTop = logEl.scrollHeight;
     }
 
-    // --- Restore Gemini Settings ---
+    // --- Gemini UI ---
     geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
     const savedModel = localStorage.getItem(GEMINI_MODEL_STORAGE) || 'gemini-3.8-flash';
     if ([...geminiModelSelect.options].some(o => o.value === savedModel)) {
@@ -289,22 +305,17 @@
       customModelInput.style.display = 'block';
       customModelInput.value = savedModel;
     }
-
-    function getSelectedModel() {
-      return geminiModelSelect.value === 'custom'
-        ? (customModelInput.value.trim() || 'gemini-3.8-flash')
-        : geminiModelSelect.value;
-    }
+    const getSelectedModel = () => geminiModelSelect.value === 'custom'
+      ? (customModelInput.value.trim() || 'gemini-3.8-flash')
+      : geminiModelSelect.value;
 
     function updateBrainIndicator() {
       const hasKey = Boolean(geminiKeyInput.value.trim());
-      const model = getSelectedModel();
       brainIndicator.textContent = hasKey
-        ? `Brain: Gemini AI (${model})`
-        : `Brain: No Gemini key yet (basic fallback active — paste key on right)`;
+        ? `Brain: Gemini AI (${getSelectedModel()})`
+        : `Brain: No Gemini key yet (paste key on right for full free commands)`;
       brainIndicator.style.color = hasKey ? 'var(--ok)' : 'var(--warn)';
     }
-
     geminiKeyInput.addEventListener('input', () => {
       localStorage.setItem(GEMINI_KEY_STORAGE, geminiKeyInput.value.trim());
       updateBrainIndicator();
@@ -325,8 +336,8 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0e1218);
 
-    const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.05, 50);
-    camera.position.set(0, 1.35, 3.25);
+    const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.05, 60);
+    camera.position.set(0, 1.35, 3.3);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -336,9 +347,9 @@
     viewport.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.95, 0);
-    controls.minDistance = 0.8;
-    controls.maxDistance = 10;
+    controls.target.set(0, 0.92, 0);
+    controls.minDistance = 0.7;
+    controls.maxDistance = 12;
     controls.enableDamping = true;
     controls.update();
 
@@ -350,13 +361,13 @@
     scene.add(dirLight);
 
     const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(3.5, 48),
+      new THREE.CircleGeometry(4.5, 48),
       new THREE.MeshStandardMaterial({ color: 0x181f2a, roughness: 0.9 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);
-    scene.add(new THREE.GridHelper(6, 12, 0x334155, 0x1e293b));
+    scene.add(new THREE.GridHelper(8, 16, 0x334155, 0x1e293b));
 
     window.addEventListener('resize', () => {
       camera.aspect = viewport.clientWidth / viewport.clientHeight;
@@ -364,36 +375,76 @@
       renderer.setSize(viewport.clientWidth, viewport.clientHeight);
     });
 
-    // --- Skeleton & NaN-Proof Anatomical Kinematics ---
+    // --- Flexible Bone Mapping (Xbot + Custom GLBs + Fingers) ---
     let modelRoot = null;
     const bones = {};
     const restData = {};
+    const fingerRig = { left: {}, right: {} };
     let charBasis = null;
-    let baseRootY = 0;
-    let restFootWorldY = 0;
+    let baseRootPos = new THREE.Vector3();
+    let floorRefWorldY = 0.08;
+    let rigLengths = { lArm1: 0.28, lArm2: 0.25, rArm1: 0.28, rArm2: 0.25, lLeg1: 0.42, lLeg2: 0.42, rLeg1: 0.42, rLeg2: 0.42 };
 
-    function findBone(root, suffix) {
-      let found = null;
-      root.traverse((obj) => {
-        if (found || !obj.isBone) return;
-        const clean = obj.name.replace(/^mixamorig\d*:?/i, '');
-        if (clean === suffix || obj.name.endsWith(suffix)) found = obj;
-      });
-      return found;
+    const BONE_ALIASES = {
+      Hips: ['Hips', 'Pelvis', 'hip', 'hips', 'Root'],
+      Spine: ['Spine', 'spine_01', 'spine1'],
+      Spine1: ['Spine1', 'Chest', 'spine_02'],
+      Spine2: ['Spine2', 'UpperChest', 'spine_03'],
+      Neck: ['Neck', 'neck_01'],
+      Head: ['Head', 'head'],
+      LeftShoulder: ['LeftShoulder', 'shoulder.L', 'clavicle_l', 'L_Clavicle'],
+      LeftArm: ['LeftArm', 'LeftUpperArm', 'upper_arm.L', 'upperarm_l', 'L_UpperArm'],
+      LeftForeArm: ['LeftForeArm', 'LeftLowerArm', 'forearm.L', 'lowerarm_l', 'L_Forearm'],
+      LeftHand: ['LeftHand', 'hand.L', 'hand_l', 'L_Hand'],
+      RightShoulder: ['RightShoulder', 'shoulder.R', 'clavicle_r', 'R_Clavicle'],
+      RightArm: ['RightArm', 'RightUpperArm', 'upper_arm.R', 'upperarm_r', 'R_UpperArm'],
+      RightForeArm: ['RightForeArm', 'RightLowerArm', 'forearm.R', 'lowerarm_r', 'R_Forearm'],
+      RightHand: ['RightHand', 'hand.R', 'hand_r', 'R_Hand'],
+      LeftUpLeg: ['LeftUpLeg', 'LeftThigh', 'thigh.L', 'thigh_l', 'L_Thigh'],
+      LeftLeg: ['LeftLeg', 'LeftShin', 'shin.L', 'calf_l', 'L_Calf'],
+      LeftFoot: ['LeftFoot', 'foot.L', 'foot_l', 'L_Foot'],
+      RightUpLeg: ['RightUpLeg', 'RightThigh', 'thigh.R', 'thigh_r', 'R_Thigh'],
+      RightLeg: ['RightLeg', 'RightShin', 'shin.R', 'calf_r', 'R_Calf'],
+      RightFoot: ['RightFoot', 'foot.R', 'foot_r', 'R_Foot']
+    };
+
+    const FINGER_NAMES = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+
+    function findBoneSmart(root, aliases) {
+      const allBones = [];
+      root.traverse(o => { if (o.isBone) allBones.push(o); });
+      for (const alias of aliases) {
+        const lowerAlias = alias.toLowerCase();
+        const match = allBones.find(b => {
+          const clean = b.name.replace(/^mixamorig\d*:?/i, '').toLowerCase();
+          return clean === lowerAlias || clean.endsWith(lowerAlias);
+        });
+        if (match) return match;
+      }
+      return null;
     }
 
-    const BONE_NAMES = [
-      'Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
-      'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand',
-      'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
-      'LeftUpLeg', 'LeftLeg', 'LeftFoot',
-      'RightUpLeg', 'RightLeg', 'RightFoot'
-    ];
+    function recordBoneRest(b) {
+      const worldQ = new THREE.Quaternion();
+      b.getWorldQuaternion(worldQ);
+      return {
+        localQuat: b.quaternion.clone(),
+        localPos: b.position.clone(),
+        localScale: b.scale.clone(),
+        worldQuat: worldQ,
+        invWorldQuat: worldQ.clone().invert()
+      };
+    }
 
     function initSkeleton(gltfScene) {
+      if (modelRoot) scene.remove(modelRoot);
+      Object.keys(bones).forEach(k => delete bones[k]);
+      Object.keys(restData).forEach(k => delete restData[k]);
+      fingerRig.left = {};
+      fingerRig.right = {};
+
       modelRoot = gltfScene;
       modelRoot.traverse((o) => {
-        // Prevent disappearing meshes when limbs move outside T-pose bounding box
         o.frustumCulled = false;
         if (o.isMesh) {
           o.castShadow = true;
@@ -401,101 +452,196 @@
           o.visible = true;
         }
       });
+
+      // Normalize height to ~1.75m so custom GLBs of any scale work seamlessly
+      modelRoot.updateMatrixWorld(true);
+      const rawBox = new THREE.Box3().setFromObject(modelRoot);
+      const rawHeight = Math.max(0.1, rawBox.max.y - rawBox.min.y);
+      const normScale = 1.75 / rawHeight;
+      modelRoot.scale.multiplyScalar(normScale);
+
       scene.add(modelRoot);
       modelRoot.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(modelRoot);
+      modelRoot.position.set(
+        -(box.min.x + box.max.x) / 2,
+        -box.min.y,
+        -(box.min.z + box.max.z) / 2
+      );
+      baseRootPos.copy(modelRoot.position);
+      modelRoot.updateMatrixWorld(true);
 
-      for (const name of BONE_NAMES) {
-        const b = findBone(modelRoot, name);
+      for (const [key, aliases] of Object.entries(BONE_ALIASES)) {
+        const b = findBoneSmart(modelRoot, aliases);
         if (b) {
-          bones[name] = b;
-          const worldQ = new THREE.Quaternion();
-          b.getWorldQuaternion(worldQ);
-          restData[name] = {
-            localQuat: b.quaternion.clone(),
-            localPos: b.position.clone(),
-            localScale: b.scale.clone(),
-            worldQuat: worldQ,
-            invWorldQuat: worldQ.clone().invert()
-          };
+          bones[key] = b;
+          restData[key] = recordBoneRest(b);
         }
       }
 
-      const pHead = new THREE.Vector3(), pHips = new THREE.Vector3();
-      const pLArm = new THREE.Vector3(), pRArm = new THREE.Vector3();
-      const pLFore = new THREE.Vector3(), pRFore = new THREE.Vector3();
-      const pLFoot = new THREE.Vector3(), pRFoot = new THREE.Vector3();
+      if (!bones.Hips || !bones.Head || !bones.LeftArm || !bones.RightArm) {
+        addLog('Warning: Loaded GLB is missing some standard humanoid bone names.', 'msg-sys');
+        return;
+      }
 
-      bones.Head.getWorldPosition(pHead);
-      bones.Hips.getWorldPosition(pHips);
-      bones.LeftArm.getWorldPosition(pLArm);
-      bones.RightArm.getWorldPosition(pRArm);
-      bones.LeftForeArm.getWorldPosition(pLFore);
-      bones.RightForeArm.getWorldPosition(pRFore);
-      bones.LeftFoot.getWorldPosition(pLFoot);
-      bones.RightFoot.getWorldPosition(pRFoot);
+      const wp = (name) => {
+        const v = new THREE.Vector3();
+        if (bones[name]) bones[name].getWorldPosition(v);
+        return v;
+      };
+
+      const pHead = wp('Head'), pHips = wp('Hips');
+      const pLArm = wp('LeftArm'), pLFore = wp('LeftForeArm'), pLHand = wp('LeftHand');
+      const pRArm = wp('RightArm'), pRFore = wp('RightForeArm'), pRHand = wp('RightHand');
+      const pLUpLeg = wp('LeftUpLeg'), pLLeg = wp('LeftLeg'), pLFoot = wp('LeftFoot');
+      const pRUpLeg = wp('RightUpLeg'), pRLeg = wp('RightLeg'), pRFoot = wp('RightFoot');
 
       const up = pHead.clone().sub(pHips).normalize();
       const rawLeft = pLArm.clone().sub(pRArm);
       rawLeft.addScaledVector(up, -rawLeft.dot(up));
       const left = rawLeft.normalize();
+      const right = left.clone().negate();
       const forward = new THREE.Vector3().crossVectors(left, up).normalize();
 
-      charBasis = {
-        up,
-        left,
-        right: left.clone().negate(),
-        forward,
-        leftArmRestDir: pLFore.clone().sub(pLArm).normalize(),
-        rightArmRestDir: pRFore.clone().sub(pRArm).normalize()
+      // Build orthonormal rest frames for Left & Right upper arms (fixes elbow flipping!)
+      const buildArmFrame = (restU) => {
+        const bend = forward.clone().addScaledVector(restU, -forward.dot(restU)).normalize();
+        const hinge = new THREE.Vector3().crossVectors(restU, bend).normalize();
+        const mat = new THREE.Matrix4().makeBasis(restU, bend, hinge);
+        return { restU, bend, hinge, invRestMat: mat.clone().transpose() };
       };
 
-      const box = new THREE.Box3().setFromObject(modelRoot);
-      modelRoot.position.y -= box.min.y;
-      baseRootY = modelRoot.position.y;
-      modelRoot.updateMatrixWorld(true);
-      bones.LeftFoot.getWorldPosition(pLFoot);
-      bones.RightFoot.getWorldPosition(pRFoot);
-      restFootWorldY = Math.min(pLFoot.y, pRFoot.y);
-    }
+      const buildLegFrame = (restU) => {
+        const backBend = forward.clone().negate().addScaledVector(restU, forward.dot(restU)).normalize();
+        const hinge = new THREE.Vector3().crossVectors(restU, backBend).normalize();
+        const mat = new THREE.Matrix4().makeBasis(restU, backBend, hinge);
+        return { restU, backBend, hinge, invRestMat: mat.clone().transpose() };
+      };
 
-    function isFiniteQuat(q) {
-      return q &&
-        Number.isFinite(q.x) && Number.isFinite(q.y) &&
-        Number.isFinite(q.z) && Number.isFinite(q.w) &&
-        q.lengthSq() > 1e-8;
-    }
+      const leftArmRestDir = pLFore.clone().sub(pLArm).normalize();
+      const rightArmRestDir = pRFore.clone().sub(pRArm).normalize();
+      const leftLegRestDir = bones.LeftLeg ? pLLeg.clone().sub(pLUpLeg).normalize() : up.clone().negate();
+      const rightLegRestDir = bones.RightLeg ? pRLeg.clone().sub(pRUpLeg).normalize() : up.clone().negate();
 
-    function applyWorldDelta(boneName, qWorldDelta) {
-      const b = bones[boneName];
-      const rd = restData[boneName];
-      if (!b || !rd || !isFiniteQuat(qWorldDelta)) return;
+      charBasis = {
+        up, left, right, forward,
+        leftArmFrame: buildArmFrame(leftArmRestDir),
+        rightArmFrame: buildArmFrame(rightArmRestDir),
+        leftLegFrame: buildLegFrame(leftLegRestDir),
+        rightLegFrame: buildLegFrame(rightLegRestDir)
+      };
 
-      const qLocalDelta = rd.invWorldQuat.clone().multiply(qWorldDelta).multiply(rd.worldQuat);
-      const finalQ = rd.localQuat.clone().multiply(qLocalDelta).normalize();
-      if (isFiniteQuat(finalQ)) {
-        b.quaternion.copy(finalQ);
-        b.position.copy(rd.localPos);
-        b.scale.copy(rd.localScale);
+      rigLengths = {
+        lArm1: Math.max(0.1, pLArm.distanceTo(pLFore)),
+        lArm2: Math.max(0.1, pLFore.distanceTo(pLHand)),
+        rArm1: Math.max(0.1, pRArm.distanceTo(pRFore)),
+        rArm2: Math.max(0.1, pRFore.distanceTo(pRHand)),
+        lLeg1: Math.max(0.15, pLUpLeg.distanceTo(pLLeg)),
+        lLeg2: Math.max(0.15, pLLeg.distanceTo(pLFoot)),
+        rLeg1: Math.max(0.15, pRUpLeg.distanceTo(pRLeg)),
+        rLeg2: Math.max(0.15, pRLeg.distanceTo(pRFoot))
+      };
+
+      floorRefWorldY = Math.min(pLFoot.y, pRFoot.y);
+
+      // Auto-detect Finger Bones & True Palm Curl Axis
+      for (const side of ['Left', 'Right']) {
+        const sKey = side.toLowerCase();
+        const sideVec = side === 'Left' ? left : right;
+        const handBone = bones[`${side}Hand`];
+        if (!handBone) continue;
+
+        const thumb1 = findBoneSmart(modelRoot, [`${side}HandThumb1`, `${side}Thumb1`, `thumb.01.${side[0]}`]);
+        const pinky1 = findBoneSmart(modelRoot, [`${side}HandPinky1`, `${side}Pinky1`, `pinky.01.${side[0]}`]);
+        const middle1 = findBoneSmart(modelRoot, [`${side}HandMiddle1`, `${side}Middle1`, `middle.01.${side[0]}`]);
+
+        let palmInward = up.clone().negate();
+        if (handBone && thumb1 && pinky1 && middle1) {
+          const pH = new THREE.Vector3(), pT = new THREE.Vector3(), pP = new THREE.Vector3(), pM = new THREE.Vector3();
+          handBone.getWorldPosition(pH); thumb1.getWorldPosition(pT);
+          pinky1.getWorldPosition(pP); middle1.getWorldPosition(pM);
+          const handDir = pM.sub(pH).normalize();
+          const thumbEdge = pT.sub(pP).normalize();
+          const cross = side === 'Left'
+            ? new THREE.Vector3().crossVectors(handDir, thumbEdge)
+            : new THREE.Vector3().crossVectors(thumbEdge, handDir);
+          if (cross.lengthSq() > 1e-4) palmInward = cross.normalize();
+        }
+
+        for (const fName of FINGER_NAMES) {
+          const chain = [];
+          for (let i = 1; i <= 3; i++) {
+            const fb = findBoneSmart(modelRoot, [
+              `${side}Hand${fName}${i}`,
+              `${side}${fName}${i}`,
+              `${fName.toLowerCase()}.0${i}.${side[0]}`
+            ]);
+            if (fb) {
+              const key = `${side}Hand${fName}${i}`;
+              restData[key] = recordBoneRest(fb);
+              const fPos = new THREE.Vector3(), cPos = new THREE.Vector3();
+              fb.getWorldPosition(fPos);
+              if (fb.children[0]) fb.children[0].getWorldPosition(cPos);
+              else cPos.copy(fPos).add(sideVec);
+              const fDir = cPos.sub(fPos);
+              if (fDir.lengthSq() < 1e-6) fDir.copy(sideVec);
+              fDir.normalize();
+
+              const curlTarget = fName === 'Thumb'
+                ? palmInward.clone().addScaledVector(sideVec, -0.65).normalize()
+                : palmInward;
+              const curlAxis = new THREE.Vector3().crossVectors(fDir, curlTarget);
+              if (curlAxis.lengthSq() < 1e-6) curlAxis.copy(forward);
+              curlAxis.normalize();
+
+              chain.push({ key, bone: fb, curlAxis });
+            }
+          }
+          if (chain.length > 0) fingerRig[sKey][fName.toLowerCase()] = chain;
+        }
       }
     }
 
-    function qAxis(axis, deg) {
-      const safeDeg = Number.isFinite(deg) ? deg : 0;
-      return new THREE.Quaternion().setFromAxisAngle(axis, THREE.MathUtils.degToRad(safeDeg));
+    function isFiniteQuat(q) {
+      return q && Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z) && Number.isFinite(q.w) && q.lengthSq() > 1e-8;
     }
 
-    // --- Pose Limits & Sanitizer (Guarantees Zero NaN / Disappearing Limbs) ---
+    function applyWorldDeltaBone(bone, rd, qWorldDelta) {
+      if (!bone || !rd || !isFiniteQuat(qWorldDelta)) return;
+      const qLocalDelta = rd.invWorldQuat.clone().multiply(qWorldDelta).multiply(rd.worldQuat);
+      const finalQ = rd.localQuat.clone().multiply(qLocalDelta).normalize();
+      if (isFiniteQuat(finalQ)) {
+        bone.quaternion.copy(finalQ);
+        bone.position.copy(rd.localPos);
+        bone.scale.copy(rd.localScale);
+      }
+    }
+
+    function applyWorldDelta(boneName, qWorldDelta) {
+      applyWorldDeltaBone(bones[boneName], restData[boneName], qWorldDelta);
+    }
+
+    function qAxis(axis, deg) {
+      return new THREE.Quaternion().setFromAxisAngle(axis, THREE.MathUtils.degToRad(Number.isFinite(deg) ? deg : 0));
+    }
+
+    // --- Pose Schema (Includes 6-DOF Hip & Finger Joints) ---
     const JOINT_LIMITS = {
+      hipX: [-2.5, 2.5], hipY: [-1.1, 2.5], hipZ: [-2.5, 2.5],
+      hipPitch: [-120, 120], hipYaw: [-180, 180], hipRoll: [-120, 120],
       lShoulderUp: [-20, 40], rShoulderUp: [-20, 40],
-      lArmDown: [-120, 105], lArmFwd: [-65, 135], lArmTwist: [-130, 130], lElbow: [0, 145], lWristPitch: [-70, 70],
-      rArmDown: [-120, 105], rArmFwd: [-65, 135], rArmTwist: [-130, 130], rElbow: [0, 145], rWristPitch: [-70, 70],
+      lArmDown: [-120, 105], lArmFwd: [-70, 140], lArmTwist: [-130, 130], lElbow: [0, 145], lWristPitch: [-70, 70],
+      rArmDown: [-120, 105], rArmFwd: [-70, 140], rArmTwist: [-130, 130], rElbow: [0, 145], rWristPitch: [-70, 70],
       torsoPitch: [-45, 75], torsoYaw: [-75, 75], torsoRoll: [-45, 45],
       headPitch: [-45, 50], headYaw: [-75, 75], headRoll: [-40, 40],
-      lThighFwd: [-45, 115], lThighOut: [-20, 75], lKnee: [0, 140],
-      rThighFwd: [-45, 115], rThighOut: [-20, 75], rKnee: [0, 140]
+      lThighFwd: [-60, 125], lThighOut: [-25, 85], lKnee: [0, 145],
+      rThighFwd: [-60, 125], rThighOut: [-25, 85], rKnee: [0, 145],
+      lThumbCurl: [0, 100], lIndexCurl: [0, 100], lMiddleCurl: [0, 100], lRingCurl: [0, 100], lPinkyCurl: [0, 100],
+      rThumbCurl: [0, 100], rIndexCurl: [0, 100], rMiddleCurl: [0, 100], rRingCurl: [0, 100], rPinkyCurl: [0, 100]
     };
 
     const DEFAULT_POSE = {
+      hipX: 0, hipY: 0, hipZ: 0, hipPitch: 0, hipYaw: 0, hipRoll: 0,
       lShoulderUp: 0, rShoulderUp: 0,
       lArmDown: 78, lArmFwd: 6, lArmTwist: 0, lElbow: 14, lWristPitch: 0,
       rArmDown: 78, rArmFwd: 6, rArmTwist: 0, rElbow: 14, rWristPitch: 0,
@@ -503,6 +649,8 @@
       headPitch: 0, headYaw: 0, headRoll: 0,
       lThighFwd: 0, lThighOut: 2, lKnee: 0,
       rThighFwd: 0, rThighOut: 2, rKnee: 0,
+      lThumbCurl: 12, lIndexCurl: 12, lMiddleCurl: 12, lRingCurl: 12, lPinkyCurl: 12,
+      rThumbCurl: 12, rIndexCurl: 12, rMiddleCurl: 12, rRingCurl: 12, rPinkyCurl: 12,
       animMode: 'idle',
       oscillations: []
     };
@@ -517,34 +665,23 @@
       const out = { ...fallbackPose };
       if (!raw || typeof raw !== 'object') return out;
       for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) {
-        if (raw[k] !== undefined && raw[k] !== null) {
-          out[k] = safeNum(raw[k], fallbackPose[k] ?? DEFAULT_POSE[k], min, max);
-        } else {
-          out[k] = safeNum(fallbackPose[k], DEFAULT_POSE[k], min, max);
-        }
+        out[k] = raw[k] !== undefined && raw[k] !== null
+          ? safeNum(raw[k], fallbackPose[k] ?? DEFAULT_POSE[k], min, max)
+          : safeNum(fallbackPose[k], DEFAULT_POSE[k], min, max);
       }
       if (typeof raw.animMode === 'string') out.animMode = raw.animMode;
-      if (Array.isArray(raw.oscillations)) {
-        out.oscillations = raw.oscillations
-          .filter(o => o && typeof o.joint === 'string' && JOINT_LIMITS[o.joint])
-          .map(o => ({
-            joint: o.joint,
-            amp: safeNum(o.amp, 10, -50, 50),
-            freq: safeNum(o.freq, 3, 0, 12),
-            phase: safeNum(o.phase, 0, -6.28, 6.28)
-          }));
-      } else if (!Array.isArray(out.oscillations)) {
-        out.oscillations = [];
-      }
+      out.oscillations = Array.isArray(raw.oscillations)
+        ? raw.oscillations
+            .filter(o => o && typeof o.joint === 'string' && JOINT_LIMITS[o.joint])
+            .map(o => ({
+              joint: o.joint,
+              amp: safeNum(o.amp, 10, -90, 90),
+              freq: safeNum(o.freq, 3, 0, 14),
+              phase: safeNum(o.phase, 0, -6.28, 6.28)
+            }))
+        : (Array.isArray(fallbackPose.oscillations) ? fallbackPose.oscillations : []);
       return out;
     }
-
-    const rules = {
-      neverTwistOnBend: true,
-      allowJump: false,
-      defaultShoulderDown: 78,
-      defaultElbowBend: 14
-    };
 
     const learnedPoses = new Map();
     const targetPose = { ...DEFAULT_POSE };
@@ -552,50 +689,366 @@
     const chatHistory = [];
     let animClock = 0;
 
+    // --- Twist-Free Anatomical Arm & Leg Kinematics ---
+    function getUpperArmDir(side, downDeg, fwdDeg) {
+      const sideVec = side === 'left' ? charBasis.left : charBasis.right;
+      const dRad = THREE.MathUtils.degToRad(downDeg);
+      const fRad = THREE.MathUtils.degToRad(fwdDeg);
+      const d1 = sideVec.clone().multiplyScalar(Math.cos(dRad)).addScaledVector(charBasis.up, -Math.sin(dRad));
+      if (d1.lengthSq() < 1e-6) return sideVec.clone();
+      d1.normalize();
+      const targetDir = d1.multiplyScalar(Math.cos(fRad)).addScaledVector(charBasis.forward, Math.sin(fRad));
+      return targetDir.lengthSq() < 1e-6 ? sideVec.clone() : targetDir.normalize();
+    }
+
+    function getNaturalElbowPole(side, u) {
+      const sideVec = side === 'left' ? charBasis.left : charBasis.right;
+      const poleRef = charBasis.forward.clone().multiplyScalar(-0.78)
+        .addScaledVector(charBasis.up, -0.45)
+        .addScaledVector(sideVec, 0.18)
+        .normalize();
+      const ortho = poleRef.clone().addScaledVector(u, -poleRef.dot(u));
+      if (ortho.lengthSq() < 1e-4) {
+        ortho.crossVectors(charBasis.up, u);
+        if (ortho.lengthSq() < 1e-4) ortho.crossVectors(charBasis.forward, u);
+      }
+      return ortho.normalize();
+    }
+
     function applyUpperArm(side, downDeg, fwdDeg, twistDeg) {
       const isLeft = side === 'left';
-      const boneName = isLeft ? 'LeftArm' : 'RightArm';
-      const sideVec = isLeft ? charBasis.left : charBasis.right;
-      const restDir = isLeft ? charBasis.leftArmRestDir : charBasis.rightArmRestDir;
+      const frame = isLeft ? charBasis.leftArmFrame : charBasis.rightArmFrame;
+      const u = getUpperArmDir(side, downDeg, fwdDeg);
+      const pole = getNaturalElbowPole(side, u);
+      const bendDir = pole.clone().negate();
 
-      const dRad = THREE.MathUtils.degToRad(safeNum(downDeg, 78, -120, 105));
-      const fRad = THREE.MathUtils.degToRad(safeNum(fwdDeg, 0, -65, 135));
+      // Symmetric anatomical twist around upper arm
+      const tRad = THREE.MathUtils.degToRad(isLeft ? -twistDeg : twistDeg);
+      bendDir.applyAxisAngle(u, tRad).normalize();
 
-      const d1 = sideVec.clone().multiplyScalar(Math.cos(dRad))
-        .addScaledVector(charBasis.up, -Math.sin(dRad));
-      if (d1.lengthSq() < 1e-6) return;
-      d1.normalize();
-
-      const targetDir = d1.multiplyScalar(Math.cos(fRad))
-        .addScaledVector(charBasis.forward, Math.sin(fRad));
-      if (targetDir.lengthSq() < 1e-6) return;
-      targetDir.normalize();
-
-      const qSwing = new THREE.Quaternion().setFromUnitVectors(restDir, targetDir);
-      const qTwist = qAxis(targetDir, safeNum(twistDeg, 0, -130, 130));
-      applyWorldDelta(boneName, qTwist.multiply(qSwing));
+      const hinge = new THREE.Vector3().crossVectors(u, bendDir).normalize();
+      const targetMat = new THREE.Matrix4().makeBasis(u, bendDir, hinge);
+      const qDelta = new THREE.Quaternion().setFromRotationMatrix(targetMat.multiply(frame.invRestMat));
+      applyWorldDelta(isLeft ? 'LeftArm' : 'RightArm', qDelta);
     }
 
     function applyForeArm(side, bendDeg) {
       const isLeft = side === 'left';
-      const clamped = safeNum(bendDeg, 14, 0, 145);
-      applyWorldDelta(isLeft ? 'LeftForeArm' : 'RightForeArm', qAxis(charBasis.up, isLeft ? -clamped : clamped));
+      const frame = isLeft ? charBasis.leftArmFrame : charBasis.rightArmFrame;
+      // Rotate around frame.hinge by +bendDeg -> ALWAYS bends toward bendDir (-pole)!
+      applyWorldDelta(isLeft ? 'LeftForeArm' : 'RightForeArm', qAxis(frame.hinge, bendDeg));
     }
 
+    function applyUpperLeg(side, fwdDeg, outDeg) {
+      const isLeft = side === 'left';
+      const frame = isLeft ? charBasis.leftLegFrame : charBasis.rightLegFrame;
+      const sideVec = isLeft ? charBasis.left : charBasis.right;
+      const fRad = THREE.MathUtils.degToRad(fwdDeg);
+      const oRad = THREE.MathUtils.degToRad(outDeg);
+
+      const d1 = charBasis.up.clone().multiplyScalar(-Math.cos(fRad)).addScaledVector(charBasis.forward, Math.sin(fRad)).normalize();
+      const u = d1.multiplyScalar(Math.cos(oRad)).addScaledVector(sideVec, Math.sin(oRad)).normalize();
+
+      // Knee bends backward, so backBend points toward -charForward (orthogonalized against u)
+      const backRef = charBasis.forward.clone().negate();
+      const backBend = backRef.clone().addScaledVector(u, -backRef.dot(u));
+      if (backBend.lengthSq() < 1e-4) backBend.copy(charBasis.up).negate();
+      backBend.normalize();
+
+      const hinge = new THREE.Vector3().crossVectors(u, backBend).normalize();
+      const targetMat = new THREE.Matrix4().makeBasis(u, backBend, hinge);
+      const qDelta = new THREE.Quaternion().setFromRotationMatrix(targetMat.multiply(frame.invRestMat));
+      applyWorldDelta(isLeft ? 'LeftUpLeg' : 'RightUpLeg', qDelta);
+    }
+
+    function applyKnee(side, bendDeg) {
+      const isLeft = side === 'left';
+      const frame = isLeft ? charBasis.leftLegFrame : charBasis.rightLegFrame;
+      applyWorldDelta(isLeft ? 'LeftLeg' : 'RightLeg', qAxis(frame.hinge, bendDeg));
+    }
+
+    function applyFingers(side, frame) {
+      const prefix = side === 'left' ? 'l' : 'r';
+      const rig = fingerRig[side];
+      const weights = [0.35, 0.45, 0.35];
+      for (const fName of FINGER_NAMES) {
+        const keyName = fName.toLowerCase();
+        const curlVal = frame[`${prefix}${fName}Curl`] ?? 12;
+        const chain = rig[keyName];
+        if (!chain) continue;
+        chain.forEach((seg, idx) => {
+          applyWorldDeltaBone(seg.bone, restData[seg.key], qAxis(seg.curlAxis, curlVal * (weights[idx] || 0.35)));
+        });
+      }
+    }
+
+    // --- Interactive IK Handles & Full-Body Solver ---
+    let ikEnabled = true;
+    let activeDrag = null;
+    const ikHandles = {};
+    const ikGroup = new THREE.Group();
+    scene.add(ikGroup);
+
+    const IK_CONFIG = [
+      { id: 'LeftHand', color: 0x38bdf8, radius: 0.055 },
+      { id: 'RightHand', color: 0x60a5fa, radius: 0.055 },
+      { id: 'LeftFoot', color: 0x34d399, radius: 0.06 },
+      { id: 'RightFoot', color: 0x2dd4bf, radius: 0.06 },
+      { id: 'Head', color: 0xfbbf24, radius: 0.065 },
+      { id: 'Hips', color: 0xfb7185, radius: 0.075 }
+    ];
+
+    for (const cfg of IK_CONFIG) {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(cfg.radius, 18, 14),
+        new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, depthTest: false })
+      );
+      mesh.renderOrder = 999;
+      mesh.userData.ikId = cfg.id;
+      ikGroup.add(mesh);
+      ikHandles[cfg.id] = mesh;
+    }
+
+    toggleIkBtn.onclick = () => {
+      ikEnabled = !ikEnabled;
+      ikGroup.visible = ikEnabled;
+      toggleIkBtn.textContent = ikEnabled ? 'IK Drag: ON' : 'IK Drag: OFF';
+      toggleIkBtn.classList.toggle('active', ikEnabled);
+    };
+
+    function solveTwoBoneIK(rootPos, targetPos, len1, len2, poleDir) {
+      const diff = targetPos.clone().sub(rootPos);
+      const rawDist = diff.length();
+      const minReach = Math.abs(len1 - len2) + 0.02;
+      const maxReach = (len1 + len2) * 0.992;
+      const d = THREE.MathUtils.clamp(rawDist, minReach, maxReach);
+      const dir = rawDist > 1e-5 ? diff.normalize() : charBasis.up.clone().negate();
+
+      const cosUpper = THREE.MathUtils.clamp((len1 * len1 + d * d - len2 * len2) / (2 * len1 * d), -1, 1);
+      const sinUpper = Math.sqrt(Math.max(0, 1 - cosUpper * cosUpper));
+
+      const bendOrtho = poleDir.clone().addScaledVector(dir, -poleDir.dot(dir));
+      if (bendOrtho.lengthSq() < 1e-5) bendOrtho.set(0, 0, -1);
+      bendOrtho.normalize();
+
+      const midPos = rootPos.clone()
+        .addScaledVector(dir, len1 * cosUpper)
+        .addScaledVector(bendOrtho, len1 * sinUpper);
+
+      const u = midPos.clone().sub(rootPos).normalize();
+      const v = targetPos.clone().sub(midPos).normalize();
+      const bendDeg = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(v), -1, 1)));
+      return { u, bendDeg, rawDist, maxReach };
+    }
+
+    function solveBodyIKDrag(ikId, worldTarget) {
+      if (!charBasis || !bones.Hips) return;
+      targetPose.animMode = 'none';
+      targetPose.oscillations = [];
+
+      const wp = (name) => {
+        const v = new THREE.Vector3();
+        bones[name].getWorldPosition(v);
+        return v;
+      };
+
+      if (ikId === 'Hips') {
+        const curHips = wp('Hips');
+        const delta = worldTarget.clone().sub(curHips);
+        targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + delta.x, -2.5, 2.5);
+        targetPose.hipY = THREE.MathUtils.clamp(targetPose.hipY + delta.y, -1.05, 2.5);
+        targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + delta.z, -2.5, 2.5);
+        return;
+      }
+
+      if (ikId === 'Head') {
+        const spineOrigin = wp('Spine');
+        const dir = worldTarget.clone().sub(spineOrigin);
+        const dist = dir.length();
+        if (dist > 0.05) {
+          dir.normalize();
+          const f = dir.dot(charBasis.forward);
+          const l = dir.dot(charBasis.left);
+          targetPose.torsoPitch = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(f, -0.85, 0.85))) * 1.15, -45, 70);
+          targetPose.torsoRoll = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-l, -0.7, 0.7))) * 1.15, -45, 45);
+          targetPose.headYaw = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.atan2(l, Math.max(0.2, f + 0.5))), -65, 65);
+          // Pull hips if dragged far
+          if (dist > 0.82) {
+            const excess = dir.multiplyScalar((dist - 0.82) * 0.65);
+            targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + excess.x, -2.5, 2.5);
+            targetPose.hipY = THREE.MathUtils.clamp(targetPose.hipY + excess.y, -1.05, 2.5);
+            targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + excess.z, -2.5, 2.5);
+          }
+        }
+        return;
+      }
+
+      if (ikId === 'LeftHand' || ikId === 'RightHand') {
+        const isLeft = ikId === 'LeftHand';
+        const side = isLeft ? 'left' : 'right';
+        const sideVec = isLeft ? charBasis.left : charBasis.right;
+        const shoulderPos = wp(isLeft ? 'LeftArm' : 'RightArm');
+        const L1 = isLeft ? rigLengths.lArm1 : rigLengths.rArm1;
+        const L2 = isLeft ? rigLengths.lArm2 : rigLengths.rArm2;
+        const maxReach = (L1 + L2) * 0.985;
+
+        const pullVec = worldTarget.clone().sub(shoulderPos);
+        const dist = pullVec.length();
+
+        // Pull more -> leans torso, then pulls entire body/hips!
+        if (dist > maxReach * 0.88 && dist > 1e-4) {
+          const pullDir = pullVec.clone().divideScalar(dist);
+          const overComfort = Math.min(0.4, dist - maxReach * 0.88);
+          targetPose.torsoPitch = THREE.MathUtils.clamp(
+            targetPose.torsoPitch + pullDir.dot(charBasis.forward) * overComfort * 65, -40, 70
+          );
+          targetPose.torsoRoll = THREE.MathUtils.clamp(
+            targetPose.torsoRoll - pullDir.dot(charBasis.left) * overComfort * 55, -40, 40
+          );
+          if (dist > maxReach) {
+            const bodyPull = pullDir.multiplyScalar((dist - maxReach) * 0.85);
+            targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + bodyPull.x, -2.5, 2.5);
+            targetPose.hipY = THREE.MathUtils.clamp(targetPose.hipY + bodyPull.y, -1.05, 2.5);
+            targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + bodyPull.z, -2.5, 2.5);
+          }
+        }
+
+        // Solve 2-Bone Arm IK in body-local space
+        const bodyQ = qAxis(charBasis.forward, -targetPose.hipRoll)
+          .multiply(qAxis(charBasis.up, -targetPose.hipYaw))
+          .multiply(qAxis(charBasis.left, -targetPose.hipPitch));
+        const localDiff = worldTarget.clone().sub(shoulderPos).applyQuaternion(bodyQ);
+        const localTarget = localDiff; // relative to shoulder
+        const pole = charBasis.forward.clone().multiplyScalar(-0.78)
+          .addScaledVector(charBasis.up, -0.45)
+          .addScaledVector(sideVec, 0.18).normalize();
+        const { u, bendDeg } = solveTwoBoneIK(new THREE.Vector3(), localTarget, L1, L2, pole);
+
+        const fwdDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(charBasis.forward), -1, 1)));
+        const ux = u.dot(sideVec), uy = u.dot(charBasis.up.clone().negate());
+        const downDeg = (ux * ux + uy * uy > 0.02)
+          ? THREE.MathUtils.radToDeg(Math.atan2(uy, ux))
+          : (isLeft ? targetPose.lArmDown : targetPose.rArmDown);
+
+        if (isLeft) {
+          targetPose.lArmDown = THREE.MathUtils.clamp(downDeg, -120, 105);
+          targetPose.lArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140);
+          targetPose.lArmTwist = 0;
+          targetPose.lElbow = THREE.MathUtils.clamp(bendDeg, 0, 145);
+        } else {
+          targetPose.rArmDown = THREE.MathUtils.clamp(downDeg, -120, 105);
+          targetPose.rArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140);
+          targetPose.rArmTwist = 0;
+          targetPose.rElbow = THREE.MathUtils.clamp(bendDeg, 0, 145);
+        }
+        return;
+      }
+
+      if (ikId === 'LeftFoot' || ikId === 'RightFoot') {
+        const isLeft = ikId === 'LeftFoot';
+        const sideVec = isLeft ? charBasis.left : charBasis.right;
+        const hipJoint = wp(isLeft ? 'LeftUpLeg' : 'RightUpLeg');
+        const L1 = isLeft ? rigLengths.lLeg1 : rigLengths.rLeg1;
+        const L2 = isLeft ? rigLengths.lLeg2 : rigLengths.rLeg2;
+        const maxReach = (L1 + L2) * 0.985;
+
+        const pullVec = worldTarget.clone().sub(hipJoint);
+        const dist = pullVec.length();
+        if (dist > maxReach && dist > 1e-4) {
+          const pullDir = pullVec.clone().divideScalar(dist);
+          const bodyPull = pullDir.multiplyScalar((dist - maxReach) * 0.85);
+          targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + bodyPull.x, -2.5, 2.5);
+          targetPose.hipY = THREE.MathUtils.clamp(targetPose.hipY + bodyPull.y, -1.05, 2.5);
+          targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + bodyPull.z, -2.5, 2.5);
+        }
+
+        const bodyQ = qAxis(charBasis.forward, -targetPose.hipRoll)
+          .multiply(qAxis(charBasis.up, -targetPose.hipYaw))
+          .multiply(qAxis(charBasis.left, -targetPose.hipPitch));
+        const localTarget = worldTarget.clone().sub(hipJoint).applyQuaternion(bodyQ);
+        const pole = charBasis.forward.clone().addScaledVector(sideVec, 0.12).normalize();
+        const { u, bendDeg } = solveTwoBoneIK(new THREE.Vector3(), localTarget, L1, L2, pole);
+
+        const outDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(sideVec), -1, 1)));
+        const fwdDeg = THREE.MathUtils.radToDeg(Math.atan2(u.dot(charBasis.forward), -u.dot(charBasis.up)));
+
+        if (isLeft) {
+          targetPose.lThighFwd = THREE.MathUtils.clamp(fwdDeg, -60, 125);
+          targetPose.lThighOut = THREE.MathUtils.clamp(outDeg, -25, 85);
+          targetPose.lKnee = THREE.MathUtils.clamp(bendDeg, 0, 145);
+        } else {
+          targetPose.rThighFwd = THREE.MathUtils.clamp(fwdDeg, -60, 125);
+          targetPose.rThighOut = THREE.MathUtils.clamp(outDeg, -25, 85);
+          targetPose.rKnee = THREE.MathUtils.clamp(bendDeg, 0, 145);
+        }
+      }
+    }
+
+    // Raycast Pointer Dragging for IK Handles
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const dragPlane = new THREE.Plane();
+    const dragOffset = new THREE.Vector3();
+
+    function getNDC(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      return new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!ikEnabled || !modelRoot) return;
+      raycaster.setFromCamera(getNDC(e), camera);
+      const hits = raycaster.intersectObjects(Object.values(ikHandles), false);
+      if (hits.length > 0) {
+        const hit = hits[0];
+        const camDir = new THREE.Vector3();
+        camera.getWorldDirection(camDir);
+        dragPlane.setFromNormalAndCoplanarPoint(camDir, hit.object.position);
+        dragOffset.copy(hit.object.position).sub(hit.point);
+        activeDrag = { id: hit.object.userData.ikId };
+        controls.enabled = false;
+        renderer.domElement.setPointerCapture(e.pointerId);
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!activeDrag) return;
+      raycaster.setFromCamera(getNDC(e), camera);
+      const hitPoint = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
+        hitPoint.add(dragOffset);
+        solveBodyIKDrag(activeDrag.id, hitPoint);
+      }
+    });
+
+    const endDrag = (e) => {
+      if (activeDrag) {
+        activeDrag = null;
+        controls.enabled = true;
+        if (renderer.domElement.hasPointerCapture?.(e.pointerId)) {
+          renderer.domElement.releasePointerCapture(e.pointerId);
+        }
+      }
+    };
+    renderer.domElement.addEventListener('pointerup', endDrag);
+    renderer.domElement.addEventListener('pointercancel', endDrag);
+
+    // --- Frame Render ---
     function renderPose(dt) {
       if (!modelRoot || !charBasis) return;
       animClock += dt;
 
-      const alpha = 1 - Math.exp(-8.5 * dt);
+      const alpha = activeDrag ? 1.0 : (1 - Math.exp(-9.5 * dt));
       for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) {
         const tgt = safeNum(targetPose[k], DEFAULT_POSE[k], min, max);
         const cur = safeNum(currentPose[k], DEFAULT_POSE[k], min, max);
         currentPose[k] = THREE.MathUtils.lerp(cur, tgt, alpha);
       }
 
-      // Compute effective frame pose (base + safe oscillations)
       const frame = { ...currentPose };
-      let jumpY = 0;
 
       if (targetPose.animMode === 'wave') {
         frame.rElbow += Math.sin(animClock * 5.2) * 18;
@@ -609,11 +1062,9 @@
         frame.lArmFwd -= s * 22;
         frame.torsoYaw += s * 5;
       } else if (targetPose.animMode === 'idle') {
-        const breath = Math.sin(animClock * 1.8) * 1.3;
+        const breath = Math.sin(animClock * 1.8) * 1.2;
         frame.lArmDown += breath;
         frame.rArmDown += breath;
-      } else if (targetPose.animMode === 'jump' && rules.allowJump) {
-        jumpY = Math.max(0, Math.sin(animClock * 4.2)) * 0.35;
       }
 
       for (const osc of targetPose.oscillations || []) {
@@ -622,17 +1073,15 @@
         }
       }
 
-      // Re-clamp after oscillations
       for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) {
         frame[k] = safeNum(frame[k], DEFAULT_POSE[k], min, max);
       }
 
-      // Lock Hips rest transform
-      if (bones.Hips && restData.Hips) {
-        bones.Hips.position.copy(restData.Hips.localPos);
-        bones.Hips.quaternion.copy(restData.Hips.localQuat);
-        bones.Hips.scale.copy(restData.Hips.localScale);
-      }
+      // Free 6-DOF Hip orientation + position
+      const qHip = qAxis(charBasis.up, frame.hipYaw)
+        .multiply(qAxis(charBasis.left, frame.hipPitch))
+        .multiply(qAxis(charBasis.forward, frame.hipRoll));
+      applyWorldDelta('Hips', qHip);
 
       // Spine & Head
       const qSpine = qAxis(charBasis.forward, frame.torsoRoll / 3)
@@ -641,106 +1090,134 @@
       applyWorldDelta('Spine', qSpine);
       applyWorldDelta('Spine1', qSpine);
       applyWorldDelta('Spine2', qSpine);
-
-      const qHead = qAxis(charBasis.forward, frame.headRoll)
+      applyWorldDelta('Head', qAxis(charBasis.forward, frame.headRoll)
         .multiply(qAxis(charBasis.up, frame.headYaw))
-        .multiply(qAxis(charBasis.left, frame.headPitch));
-      applyWorldDelta('Head', qHead);
+        .multiply(qAxis(charBasis.left, frame.headPitch)));
 
-      // Shoulders, Arms, Elbows, Wrists
+      // Arms, Elbows, Wrists & Fingers
       applyWorldDelta('LeftShoulder', qAxis(charBasis.forward, frame.lShoulderUp));
       applyWorldDelta('RightShoulder', qAxis(charBasis.forward, -frame.rShoulderUp));
       applyUpperArm('left', frame.lArmDown, frame.lArmFwd, frame.lArmTwist);
       applyForeArm('left', frame.lElbow);
       applyWorldDelta('LeftHand', qAxis(charBasis.up, -frame.lWristPitch));
+      applyFingers('left', frame);
 
       applyUpperArm('right', frame.rArmDown, frame.rArmFwd, frame.rArmTwist);
       applyForeArm('right', frame.rElbow);
       applyWorldDelta('RightHand', qAxis(charBasis.up, frame.rWristPitch));
+      applyFingers('right', frame);
 
       // Legs & Knees
-      applyWorldDelta('LeftUpLeg', qAxis(charBasis.forward, frame.lThighOut).multiply(qAxis(charBasis.left, -frame.lThighFwd)));
-      applyWorldDelta('RightUpLeg', qAxis(charBasis.forward, -frame.rThighOut).multiply(qAxis(charBasis.left, -frame.rThighFwd)));
-      applyWorldDelta('LeftLeg', qAxis(charBasis.left, frame.lKnee));
-      applyWorldDelta('RightLeg', qAxis(charBasis.left, frame.rKnee));
-      applyWorldDelta('LeftFoot', qAxis(charBasis.left, (frame.lThighFwd - frame.lKnee) * 0.35));
-      applyWorldDelta('RightFoot', qAxis(charBasis.left, (frame.rThighFwd - frame.rKnee) * 0.35));
+      applyUpperLeg('left', frame.lThighFwd, frame.lThighOut);
+      applyKnee('left', frame.lKnee);
+      applyUpperLeg('right', frame.rThighFwd, frame.rThighOut);
+      applyKnee('right', frame.rKnee);
 
-      // Grounding safety
-      modelRoot.position.y = baseRootY;
+      // Free Root Positioning + Non-restrictive Floor Plane Collision Guard
+      // Feet are NOT glued to floor — bot can jump, kick, or lay down, only prevented from clipping underground!
+      modelRoot.position.set(
+        baseRootPos.x + frame.hipX,
+        baseRootPos.y + frame.hipY,
+        baseRootPos.z + frame.hipZ
+      );
       modelRoot.updateMatrixWorld(true);
-      const pLF = new THREE.Vector3(), pRF = new THREE.Vector3();
-      bones.LeftFoot.getWorldPosition(pLF);
-      bones.RightFoot.getWorldPosition(pRF);
-      const lowestFoot = Math.min(pLF.y, pRF.y);
-      if (Number.isFinite(lowestFoot)) {
-        modelRoot.position.y = THREE.MathUtils.clamp(baseRootY + (restFootWorldY - lowestFoot) + jumpY, -1.2, 2.5);
+
+      let minBodyY = Infinity;
+      const checkBones = ['Head', 'Spine2', 'Hips', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot'];
+      const tmp = new THREE.Vector3();
+      for (const bn of checkBones) {
+        if (bones[bn]) {
+          bones[bn].getWorldPosition(tmp);
+          if (Number.isFinite(tmp.y) && tmp.y < minBodyY) minBodyY = tmp.y;
+        }
+      }
+      if (Number.isFinite(minBodyY) && minBodyY < floorRefWorldY) {
+        modelRoot.position.y += (floorRefWorldY - minBodyY);
+        modelRoot.updateMatrixWorld(true);
+      }
+
+      // Sync IK Handle Spheres
+      for (const cfg of IK_CONFIG) {
+        if (bones[cfg.id] && ikHandles[cfg.id]) {
+          bones[cfg.id].getWorldPosition(ikHandles[cfg.id].position);
+        }
       }
     }
 
-    // --- Natural Language Training Parser (bot_training.txt) ---
+    // --- Natural Language Knowledge Base Parser ---
     function extractAngle(text, keywordRegex, fallback) {
-      const m1 = text.match(new RegExp(keywordRegex.source + '[^.\\n,;]*?(-?\\d+(?:\\.\\d+)?)\\s*(?:deg|degrees|°)?', 'i'));
-      if (m1) return safeNum(parseFloat(m1[1]), fallback);
+      const m1 = text.match(new RegExp(keywordRegex.source + '[^.\\n,;]*?(-?\\d+(?:\\.\\d+)?)\\s*(?:deg|degrees|°|m)?', 'i'));
+      if (m1) return parseFloat(m1[1]);
       const m2 = text.match(/(-?\d+(?:\.\d+)?)\s*(?:deg|degrees|°)/i);
-      return m2 ? safeNum(parseFloat(m2[1]), fallback) : fallback;
+      return m2 ? parseFloat(m2[1]) : fallback;
+    }
+
+    function applyHandPreset(name, poseObj = targetPose) {
+      const applySide = (p, t, i, m, r, pk) => {
+        poseObj[`${p}ThumbCurl`] = t; poseObj[`${p}IndexCurl`] = i;
+        poseObj[`${p}MiddleCurl`] = m; poseObj[`${p}RingCurl`] = r; poseObj[`${p}PinkyCurl`] = pk;
+      };
+      if (name === 'open') { applySide('l', 8, 8, 8, 8, 8); applySide('r', 8, 8, 8, 8, 8); }
+      else if (name === 'fist') { applySide('l', 80, 92, 92, 92, 92); applySide('r', 80, 92, 92, 92, 92); }
+      else if (name === 'point') { applySide('r', 75, 4, 90, 90, 90); }
+      else if (name === 'peace') { applySide('r', 80, 4, 4, 92, 92); }
+      else if (name === 'thumbsup') { applySide('r', 4, 92, 92, 92, 92); }
     }
 
     function compileDescriptionToPose(desc, base = null) {
-      const p = sanitizePose(base || {
-        ...DEFAULT_POSE,
-        lArmDown: rules.defaultShoulderDown,
-        rArmDown: rules.defaultShoulderDown,
-        lElbow: rules.defaultElbowBend,
-        rElbow: rules.defaultElbowBend
-      });
+      const p = sanitizePose(base || DEFAULT_POSE);
       const clauses = desc.toLowerCase().split(/[,;]+|\band\b/).map(s => s.trim()).filter(Boolean);
       for (const c of clauses) {
         const hasLeft = /\bleft\b|\bboth\b/.test(c);
         const hasRight = /\bright\b|\bboth\b/.test(c);
         const neither = !hasLeft && !hasRight;
 
-        if (/(lower|drop|down).*?(arm|shoulder)/.test(c) || /(arm|shoulder)s?.*?\bdown\b/.test(c)) {
-          const val = extractAngle(c, /(?:lower|drop|down)/, 78);
-          if (hasLeft || neither) p.lArmDown = val;
-          if (hasRight || neither) p.rArmDown = val;
+        // Direct numeric key support (for saved IK poses)
+        const kv = c.match(/^([a-z]+)\s+(-?\d+(?:\.\d+)?)$/i);
+        if (kv) {
+          const matchedKey = Object.keys(JOINT_LIMITS).find(k => k.toLowerCase() === kv[1].toLowerCase());
+          if (matchedKey) { p[matchedKey] = parseFloat(kv[2]); continue; }
+        }
+
+        if (/(lower|drop|down).*?(arm|shoulder)/.test(c)) {
+          const v = extractAngle(c, /(?:lower|drop|down)/, 78);
+          if (hasLeft || neither) p.lArmDown = v;
+          if (hasRight || neither) p.rArmDown = v;
         }
         if (/(raise|lift|up).*?(arm|shoulder)/.test(c)) {
-          const val = extractAngle(c, /(?:raise|lift|up)/, -65);
-          const downVal = val > 0 ? -val : val;
-          if (hasLeft || neither) p.lArmDown = downVal;
-          if (hasRight || neither) p.rArmDown = downVal;
+          const v = extractAngle(c, /(?:raise|lift|up)/, -65);
+          if (hasLeft || neither) p.lArmDown = v > 0 ? -v : v;
+          if (hasRight || neither) p.rArmDown = v > 0 ? -v : v;
         }
         if (/\bforward\b/.test(c) && /arm|shoulder/.test(c)) {
-          const val = extractAngle(c, /forward/, 60);
-          if (hasLeft || neither) p.lArmFwd = val;
-          if (hasRight || neither) p.rArmFwd = val;
-        }
-        if (/twist/.test(c) && /arm|shoulder/.test(c)) {
-          const val = extractAngle(c, /twist/, -45);
-          if (hasLeft || neither) p.lArmTwist = val;
-          if (hasRight || neither) p.rArmTwist = val;
+          const v = extractAngle(c, /forward/, 60);
+          if (hasLeft || neither) p.lArmFwd = v;
+          if (hasRight || neither) p.rArmFwd = v;
         }
         if (/elbow/.test(c)) {
-          const val = /straight/.test(c) ? 0 : extractAngle(c, /elbow|bend/, 85);
-          if (hasLeft || neither) p.lElbow = val;
-          if (hasRight || neither) p.rElbow = val;
+          const v = /straight/.test(c) ? 0 : extractAngle(c, /elbow|bend/, 85);
+          if (hasLeft || neither) p.lElbow = v;
+          if (hasRight || neither) p.rElbow = v;
         }
         if (/knee/.test(c)) {
-          const val = /straight/.test(c) ? 0 : extractAngle(c, /knee|bend/, 70);
-          if (hasLeft || neither) p.lKnee = val;
-          if (hasRight || neither) p.rKnee = val;
+          const v = /straight/.test(c) ? 0 : extractAngle(c, /knee|bend/, 70);
+          if (hasLeft || neither) p.lKnee = v;
+          if (hasRight || neither) p.rKnee = v;
         }
-        if (/thigh|leg/.test(c) && /forward|lift|raise/.test(c)) {
-          const val = extractAngle(c, /thigh|leg|forward/, 60);
-          if (hasLeft || neither) p.lThighFwd = val;
-          if (hasRight || neither) p.rThighFwd = val;
+        if (/thigh|leg|kick/.test(c)) {
+          const v = extractAngle(c, /thigh|leg|kick|forward/, 85);
+          if (hasLeft || neither) p.lThighFwd = v;
+          if (hasRight || neither) p.rThighFwd = v;
         }
         if (/torso|spine|lean/.test(c)) {
           if (/upright|straight/.test(c)) { p.torsoPitch = 0; p.torsoRoll = 0; p.torsoYaw = 0; }
           else if (/forward/.test(c)) p.torsoPitch = extractAngle(c, /forward|lean/, 25);
-          else if (/back/.test(c)) p.torsoPitch = -extractAngle(c, /back/, 20);
+          else if (/back/.test(c)) p.torsoPitch = -Math.abs(extractAngle(c, /back/, 20));
         }
+        if (/\bhipy\b/.test(c)) p.hipY = extractAngle(c, /hipy/, 0);
+        if (/\bhippitch\b/.test(c)) p.hipPitch = extractAngle(c, /hippitch/, 0);
+        if (/open hand/.test(c)) applyHandPreset('open', p);
+        if (/\bfists?\b/.test(c)) applyHandPreset('fist', p);
         if (/animate\s+wave|\bwave\b/.test(c)) p.animMode = 'wave';
         if (/\bwalk\b/.test(c)) p.animMode = 'walk';
       }
@@ -749,25 +1226,14 @@
 
     function parseTrainingText(txt) {
       learnedPoses.clear();
-      rules.neverTwistOnBend = true;
-      rules.allowJump = false;
-      rules.defaultShoulderDown = 78;
-      rules.defaultElbowBend = 14;
-
       for (const raw of txt.split(/\r?\n/)) {
         const line = raw.trim();
         if (!line || line.startsWith('#')) continue;
         const poseMatch = line.match(/^Pose\s+"([^"]+)"\s*:\s*(.+)$/i);
         if (poseMatch) {
           learnedPoses.set(poseMatch[1].trim().toLowerCase(), compileDescriptionToPose(poseMatch[2].trim()));
-          continue;
         }
-        const lower = line.toLowerCase();
-        if (/never twist|don't twist|no twist/.test(lower)) rules.neverTwistOnBend = true;
-        if (/without jumping|no jumping|stop jumping|feet planted|never jump/.test(lower)) rules.allowJump = false;
-        if (/allow jumping/.test(lower)) rules.allowJump = true;
       }
-
       poseButtons.innerHTML = '';
       for (const name of learnedPoses.keys()) {
         const btn = document.createElement('button');
@@ -782,8 +1248,7 @@
       const clean = String(line || '').trim();
       if (!clean) return;
       const cur = trainingEditor.value.trimEnd();
-      const lines = cur.split(/\r?\n/);
-      if (lines.includes(clean)) return;
+      if (cur.split(/\r?\n/).includes(clean)) return;
       const updated = (cur ? cur + '\n' : '') + clean;
       trainingEditor.value = updated;
       localStorage.setItem(STORAGE_KEY, updated);
@@ -792,95 +1257,81 @@
 
     // --- Gemini AI Brain ---
     function buildSystemPrompt() {
-      return `You are the 3D body-control AI brain for an Xbot humanoid skeleton in Three.js.
-The user can give ANY free-form physical command, emote, posture, action, OR criticism/correction.
+      return `You are the 3D body-control AI brain for a free-moving humanoid skeleton in Three.js.
+The user can give ANY free-form physical command, action, emote, finger gesture, OR criticism.
+IMPORTANT: The robot is completely free in 3D space (it can jump in the air, kick high, spin, crouch, or lay on the floor). Floor collision prevents clipping below y=0.
 
-### Joint Parameter Specification (all angles in degrees):
-- lShoulderUp, rShoulderUp: [-20 to 40] (0=neutral, +25=shrug shoulder up)
-- lArmDown, rArmDown: [-120 to 105] (0=T-pose straight out sideways, 78=relaxed down at side, -75=raised overhead)
-- lArmFwd, rArmFwd: [-65 to 135] (0=side plane, +90=pointing straight forward, -35=behind back)
-- lArmTwist, rArmTwist: [-130 to 130] (axial roll along upper arm ONLY; NEVER use twist to bend an elbow! For waving/salute/bicep curl with arm forward or up, negative twist rotates palm/hinge upward)
-- lElbow, rElbow: [0 to 145] (0=straight, 90=right angle bend forward/inward, 130=tightly bent toward face/chest)
+### Joint & Root Schema (positions in meters, rotations in degrees):
+- hipX, hipZ: [-2.5 to 2.5] meters
+- hipY: [-1.1 to 2.5] meters (0 = standing, -0.35 = squat, -0.86 = laying on floor, +0.55 = jumping in air)
+- hipPitch: [-120 to 120] deg (+90 = laying face down, -88 = laying on back)
+- hipYaw: [-180 to 180] deg (full body spin)
+- hipRoll: [-120 to 120] deg (laying on side / cartwheel tilt)
+- lShoulderUp, rShoulderUp: [-20 to 40] (shrug)
+- lArmDown, rArmDown: [-120 to 105] (0=T-pose horizontal, 78=down at side, -90=straight overhead)
+- lArmFwd, rArmFwd: [-70 to 140] (0=side plane, +90=straight forward)
+- lArmTwist, rArmTwist: [-130 to 130] (axial roll; NEVER use twist to bend elbow)
+- lElbow, rElbow: [0 to 145] (0=straight, 90=bent naturally forward/upward)
 - lWristPitch, rWristPitch: [-70 to 70]
-- torsoPitch: [-45 to 75] (+ leans forward, - leans back)
-- torsoYaw: [-75 to 75] (+ turns left, - turns right)
-- torsoRoll: [-45 to 45] (+ leans right, - leans left)
-- headPitch: [-45 to 50] (+ looks down, - looks up)
-- headYaw: [-75 to 75] (+ looks left, - looks right)
-- headRoll: [-40 to 40] (+ tilts right, - tilts left)
-- lThighFwd, rThighFwd: [-45 to 115] (+ lifts thigh forward)
-- lThighOut, rThighOut: [-20 to 75] (+ spreads leg outward)
-- lKnee, rKnee: [0 to 140] (+ bends knee backward; 0=straight)
+- torsoPitch [-45..75], torsoYaw [-75..75], torsoRoll [-45..45]
+- headPitch [-45..50], headYaw [-75..75], headRoll [-40..40]
+- lThighFwd, rThighFwd: [-60 to 125] (+ kicks/lifts leg forward)
+- lThighOut, rThighOut: [-25 to 85] (+ spreads leg sideways)
+- lKnee, rKnee: [0 to 145] (+ bends knee backward)
+- Fingers: lThumbCurl, lIndexCurl, lMiddleCurl, lRingCurl, lPinkyCurl, rThumbCurl, rIndexCurl, rMiddleCurl, rRingCurl, rPinkyCurl [0=open straight, 92=closed fist]
 
-### Grounding & Anti-Jump Rules:
-- Feet are automatically anchored to the floor; NEVER set animMode="jump" unless the user explicitly asks to jump AND bot_training.txt allows it.
-- To create dynamic cyclic motion (like waving, nodding, punching, breathing, walking, shrugging), use "animMode" ("idle", "wave", "walk", "none") AND/OR "oscillations": [{"joint":"rElbow","amp":18,"freq":5,"phase":0}].
+### Dynamic Cyclic Motion:
+Use "animMode": "idle | wave | walk | none" AND/OR "oscillations": [{"joint":"hipY","amp":0.25,"freq":4,"phase":0}] (or any joint like "rElbow", "lThighFwd", "rIndexCurl", etc.).
 
 ### Current Active Pose:
 ${JSON.stringify(targetPose)}
 
-### User's bot_training.txt (MUST OBEY THESE RULES & POSES):
+### User's bot_training.txt (MUST OBEY):
 ${trainingEditor.value}
 
-### Response Format (STRICT JSON ONLY):
+### Output STRICT JSON ONLY:
 {
-  "reply": "Short helpful response explaining the pose or how you applied the user's criticism.",
-  "pose": { ...only include joints you want to set or update, or full pose... },
-  "animMode": "idle | wave | walk | jump | none",
+  "reply": "Short clear reply",
+  "pose": { ...joints to update... },
+  "animMode": "idle | wave | walk | none",
   "oscillations": [],
-  "learnedRule": "If the user criticized you, corrected a mistake, or taught a rule/pose, write ONE concise natural-language line starting with 'Rule: ' or 'Pose \"name\": ' to save directly into bot_training.txt. Otherwise empty string ''."
+  "learnedRule": "If user criticized/corrected or taught a pose/rule, write one concise line starting with 'Rule: ' or 'Pose \"name\": ' to save into bot_training.txt, else ''."
 }`;
     }
 
     async function callGeminiModel(modelId, apiKey, userMessage) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const contents = [
-        ...chatHistory.slice(-8),
-        { role: 'user', parts: [{ text: userMessage }] }
-      ];
-
+      const contents = [...chatHistory.slice(-8), { role: 'user', parts: [{ text: userMessage }] }];
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
           contents,
-          generationConfig: {
-            temperature: 0.25,
-            responseMimeType: 'application/json'
-          }
+          generationConfig: { temperature: 0.25, responseMimeType: 'application/json' }
         })
       });
-
       if (!res.ok) {
         const errBody = await res.text().catch(() => '');
-        const err = new Error(`HTTP ${res.status} (${modelId}): ${errBody.slice(0, 180)}`);
-        err.status = res.status;
-        throw err;
+        throw new Error(`HTTP ${res.status} (${modelId}): ${errBody.slice(0, 160)}`);
       }
-
       const data = await res.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
       if (!rawText) throw new Error(`Empty response from ${modelId}`);
-
-      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      return JSON.parse(cleaned);
+      return JSON.parse(rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
     }
 
     async function askGeminiWithFallback(userMessage) {
       const apiKey = geminiKeyInput.value.trim();
       const primary = getSelectedModel();
       const fallbacks = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
-      const queue = autoFallbackCheck.checked
-        ? [primary, ...fallbacks.filter(m => m !== primary)]
-        : [primary];
-
+      const queue = autoFallbackCheck.checked ? [primary, ...fallbacks.filter(m => m !== primary)] : [primary];
       let lastErr = null;
       for (const modelId of queue) {
         try {
           statusBadge.textContent = `Thinking with ${modelId}...`;
           const parsed = await callGeminiModel(modelId, apiKey, userMessage);
-          statusBadge.textContent = `Active: ${modelId} (NaN-proof FK + Foot Grounding)`;
+          statusBadge.textContent = `Active: ${modelId} (Free 6-DOF + IK + Fingers)`;
           return { parsed, modelUsed: modelId };
         } catch (err) {
           lastErr = err;
@@ -890,33 +1341,17 @@ ${trainingEditor.value}
       throw lastErr;
     }
 
-    // --- Fallback Local Handler (used only when no Gemini API key is set) ---
     function runLocalFallback(text) {
       const lower = text.toLowerCase();
       for (const [name, pose] of learnedPoses.entries()) {
         if (lower === name || lower.includes(`pose ${name}`)) {
           Object.assign(targetPose, sanitizePose(pose));
-          addLog(`Applied "${name}" from bot_training.txt (add Gemini key for unlimited free commands).`, 'msg-bot');
+          addLog(`Applied "${name}" from bot_training.txt.`, 'msg-bot');
           return;
         }
       }
-      if (/stop jumping|don't jump|no jumping/.test(lower)) {
-        rules.allowJump = false;
-        targetPose.animMode = 'idle';
-        appendTrainingLine('Rule: Never jump; keep feet planted on the floor.');
-        addLog('Disabled jumping and saved rule to bot_training.txt.', 'msg-bot');
-        return;
-      }
-      if (/don't twist|stop twisting/.test(lower)) {
-        targetPose.lArmTwist = 0;
-        targetPose.rArmTwist = 0;
-        appendTrainingLine('Rule: Never twist upper arm when bending elbow.');
-        addLog('Cleared arm twist and saved rule to bot_training.txt.', 'msg-bot');
-        return;
-      }
-      const next = compileDescriptionToPose(text, targetPose);
-      Object.assign(targetPose, next);
-      addLog('Applied local pose adjustment. Paste your Gemini API key on the right for full free-form AI reasoning!', 'msg-sys');
+      Object.assign(targetPose, compileDescriptionToPose(text, targetPose));
+      addLog('Applied local pose adjustment. Paste your Gemini API key on the right for full AI control.', 'msg-sys');
     }
 
     async function runUserInput(rawText) {
@@ -924,8 +1359,7 @@ ${trainingEditor.value}
       if (!text) return;
       addLog('You: ' + text, 'msg-user');
 
-      const apiKey = geminiKeyInput.value.trim();
-      if (!apiKey) {
+      if (!geminiKeyInput.value.trim()) {
         runLocalFallback(text);
         return;
       }
@@ -935,14 +1369,9 @@ ${trainingEditor.value}
         const { parsed, modelUsed } = await askGeminiWithFallback(text);
         const merged = sanitizePose({
           ...(parsed.pose || {}),
-          animMode: parsed.animMode || targetPose.animMode,
+          animMode: parsed.animMode || 'none',
           oscillations: parsed.oscillations || []
         }, targetPose);
-
-        if (merged.animMode === 'jump' && !rules.allowJump) {
-          merged.animMode = 'idle';
-        }
-
         Object.assign(targetPose, merged);
 
         chatHistory.push({ role: 'user', parts: [{ text }] });
@@ -950,19 +1379,70 @@ ${trainingEditor.value}
 
         if (parsed.learnedRule && parsed.learnedRule.trim()) {
           appendTrainingLine(parsed.learnedRule.trim());
-          addLog(`[${modelUsed}] ${parsed.reply || 'Updated pose.'} (Saved to bot_training.txt: ${parsed.learnedRule.trim()})`, 'msg-bot');
+          addLog(`[${modelUsed}] ${parsed.reply || 'Updated pose.'} (Learned -> bot_training.txt)`, 'msg-bot');
         } else {
           addLog(`[${modelUsed}] ${parsed.reply || 'Updated pose.'}`, 'msg-bot');
         }
       } catch (err) {
-        statusBadge.textContent = 'Gemini Error — check API key or model';
+        statusBadge.textContent = 'Gemini Error — check API key';
         addLog('Gemini error: ' + err.message, 'msg-err');
       } finally {
         sendBtn.disabled = false;
       }
     }
 
-    // --- Load / Save bot_training.txt ---
+    // --- UI Actions: Save IK Pose, Finger Presets, Custom GLB, GitHub Sync ---
+    document.getElementById('saveIkPoseBtn').onclick = () => {
+      const name = prompt('Name this pose to save into bot_training.txt:', 'custom pose');
+      if (!name) return;
+      const parts = [];
+      for (const k of Object.keys(JOINT_LIMITS)) {
+        const v = Number(targetPose[k] ?? 0);
+        if (Math.abs(v - (DEFAULT_POSE[k] ?? 0)) > 0.02) {
+          parts.push(`${k} ${Number(v.toFixed(2))}`);
+        }
+      }
+      const line = `Pose "${name.trim()}": ${parts.join(', ') || 'hipY 0'}`;
+      appendTrainingLine(line);
+      addLog(`Saved current IK pose as "${name.trim()}" in bot_training.txt!`, 'msg-bot');
+    };
+
+    document.getElementById('resetPoseBtn').onclick = () => {
+      Object.assign(targetPose, sanitizePose(DEFAULT_POSE));
+      addLog('Reset to standing relax pose.', 'msg-sys');
+    };
+
+    document.querySelectorAll('[data-hand]').forEach(btn => {
+      btn.onclick = () => {
+        applyHandPreset(btn.dataset.hand, targetPose);
+        addLog(`Applied finger preset: ${btn.dataset.hand}.`, 'msg-bot');
+      };
+    });
+
+    const glbFileInput = document.getElementById('glbFileInput');
+    document.getElementById('uploadGlbBtn').onclick = () => glbFileInput.click();
+    glbFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      statusBadge.textContent = `Loading ${file.name}...`;
+      new GLTFLoader().load(
+        url,
+        (gltf) => {
+          initSkeleton(gltf.scene);
+          Object.assign(targetPose, sanitizePose(DEFAULT_POSE));
+          statusBadge.textContent = `Loaded custom GLB: ${file.name}`;
+          addLog(`Loaded custom GLB "${file.name}" (${Object.keys(bones).length} core bones mapped).`, 'msg-bot');
+          URL.revokeObjectURL(url);
+        },
+        undefined,
+        (err) => {
+          addLog('Failed to load custom GLB: ' + err.message, 'msg-err');
+          URL.revokeObjectURL(url);
+        }
+      );
+    });
+
     async function loadTrainingFromRepo(ignoreLocal = false) {
       const saved = !ignoreLocal && localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -978,12 +1458,12 @@ ${trainingEditor.value}
         trainingEditor.value = text;
         parseTrainingText(text);
         if (ignoreLocal) localStorage.removeItem(STORAGE_KEY);
-        addLog('Loaded bot_training.txt from GitHub repository.', 'msg-sys');
+        addLog('Loaded bot_training.txt from repository.', 'msg-sys');
       } catch (err) {
-        const fallback = `Rule: Never twist upper arm when bending elbow.\nRule: Keep feet planted on the floor without jumping.\nPose "relax": Lower both arms down 78 degrees, bend both elbows 14 degrees.`;
+        const fallback = `Pose "relax": Lower left arm 78 degrees, lower right arm 78 degrees, bend left elbow 14 degrees, bend right elbow 14 degrees.`;
         trainingEditor.value = fallback;
         parseTrainingText(fallback);
-        addLog('Could not fetch ./bot_training.txt (' + err.message + '). Using starter rules.', 'msg-sys');
+        addLog('Using starter training rules (' + err.message + ').', 'msg-sys');
       }
     }
 
@@ -1022,7 +1502,7 @@ ${trainingEditor.value}
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            message: 'Update bot_training.txt from Xbot Gemini AI trainer',
+            message: 'Update bot_training.txt from Xbot IK/AI trainer',
             content: encoded,
             branch,
             ...(existing?.sha ? { sha: existing.sha } : {})
@@ -1045,18 +1525,15 @@ ${trainingEditor.value}
     // --- Boot ---
     await loadTrainingFromRepo(false);
 
-    const loader = new GLTFLoader();
-    loader.load(
+    new GLTFLoader().load(
       XBOT_URL,
       (gltf) => {
         initSkeleton(gltf.scene);
         if (learnedPoses.has('relax')) Object.assign(targetPose, sanitizePose(learnedPoses.get('relax')));
-        statusBadge.textContent = 'Ready — Type any command in the bar below';
+        statusBadge.textContent = 'Ready — Drag IK spheres or type any command below';
       },
       undefined,
-      (err) => {
-        statusBadge.textContent = 'Failed to load Xbot.glb: ' + err.message;
-      }
+      (err) => { statusBadge.textContent = 'Failed to load Xbot.glb: ' + err.message; }
     );
 
     const clock = new THREE.Clock();
