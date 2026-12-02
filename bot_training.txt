@@ -1,5 +1,4 @@
-`
-```text
+
 # Xbot Natural Language Training Knowledge Base & Guide
 # Add, edit, or remove any Rules, Styles, Poses, or Motions freely.
 
@@ -14,4 +13,4 @@ Style "angry": baseReference arguing, speedMultiplier 1.2, torsoPitch 12, headPi
 Pose "relax": lArmDown 78, rArmDown 78, lElbow 14, rElbow 14, hipY 0, hipPitch 0, lThumbCurl 10, lIndexCurl 10, lMiddleCurl 10, lRingCurl 10, lPinkyCurl 10, rThumbCurl 10, rIndexCurl 10, rMiddleCurl 10, rRingCurl 10, rPinkyCurl 10.
 Pose "t-pose": lArmDown 0, rArmDown 0, lElbow 0, rElbow 0, hipY 0, hipPitch 0.
 Pose "lay on back": hipY -0.86, hipPitch -88, lArmDown 60, rArmDown 60, lElbow 25, rElbow 25.
-```
+
