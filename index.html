@@ -634,8 +634,7 @@
     }
 
     resetProps();
-    // ---- end of Part 1: the module <script> is still open. Part 2 continues here. ----
-  </script>
+    // ---- end of Part 1: the module continues into Part 2 below. ----
     /* ======================= PART 2: SKELETON, RIG MATH, IK, CAPE ======================= */
 
     // The bot lives inside a pivot: pivot.position = hip location, pivot.rotation.y = yaw.
@@ -1189,7 +1188,7 @@
       lThigh: 'LeftUpLeg', lCalf: 'LeftLeg', rThigh: 'RightUpLeg', rCalf: 'RightLeg', lFoot: 'LeftFoot', rFoot: 'RightFoot'
     };
 
-    let ragdoll = null;          // { bodies, constraints, t, ... } while active
+    // ragdoll state is declared with the shared state above.
     let ragdollReason = '';
 
     function requestRagdoll(push, reason) {
@@ -1251,55 +1250,7 @@
       statusBadge.textContent = 'Physics ragdoll active. Say "get up" or press Get Up / Reset Pose.';
     }
 
-    // Copy segment transforms back onto the rig, then re-read the joint angles so the
-    // standing-pose solver can take over smoothly when the bot gets up.
-    function syncBonesFromRagdoll() {
-      if (!ragdoll || !charBasis) return;
-      const B = ragdoll.bodies;
-      const torso = B.torso;
-      // Hips follow torso; hip yaw/pitch/roll from torso orientation
-      const qTorso = new THREE.Quaternion(torso.quaternion.x, torso.quaternion.y, torso.quaternion.z, torso.quaternion.w);
-      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(qTorso);
-      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(qTorso);
-      const lft = new THREE.Vector3(1, 0, 0).applyQuaternion(qTorso);
-
-      // Map segment centres to pivot-local space (the bones live under modelRoot inside pivot)
-      const toLocal = (v) => pivot.worldToLocal(new THREE.Vector3(v.x, v.y, v.z));
-      const seg = (name) => ({
-        pos: toLocal(new THREE.Vector3(B[name].position.x, B[name].position.y, B[name].position.z)),
-        q: new THREE.Quaternion(B[name].quaternion.x, B[name].quaternion.y, B[name].quaternion.z, B[name].quaternion.w)
-      });
-
-      const hipsSeg = seg('torso');
-      // Move the pivot so the hips point is where the torso centre sits, minus the rest offset
-      const restHips = restHipsWorldPos.clone();
-      const offset = hipsSeg.pos.clone().sub(restHips);
-      targetPose.hipX = clamp(targetPose.hipX + offset.x * 0.0, -10, 10);
-      targetPose.hipY = clamp(offset.y, -1.1, 4.0);
-      targetPose.hipZ = clamp(targetPose.hipZ + offset.z * 0.0, -10, 10);
-
-      // Torso tilt relative to world up
-      const tiltFwd = clamp(r2d(Math.asin(clamp(up.dot(new THREE.Vector3(0, 1, 0)) > 0 ? 0 : 0, -1, 1))), -110, 110);
-      const headDir = worldPos(bones.Head).sub(worldPos(bones.Hips));
-      const bodyUp = dirOr(headDir, UP);
-      targetPose.hipPitch = clamp(r2d(Math.asin(clamp(bodyUp.dot(charBasis.forward), -1, 1))), -110, 110);
-      targetPose.hipRoll = clamp(r2d(Math.asin(clamp(-bodyUp.dot(charBasis.left), -1, 1))), -110, 110);
-      targetPose.torsoPitch = 0; targetPose.torsoRoll = 0;
-      void tiltFwd; void fwd; void lft;
-
-      // Apply each limb's world orientation directly to the bones for the ragdoll frame.
-      // This is intentionally simple and runs only while the ragdoll is active.
-      for (const [segName, boneName] of Object.entries(RAG_BONE_OF)) {
-        const b = bones[boneName], rd = restData[boneName];
-        if (!b || !rd || !B[segName]) continue;
-        const q = new THREE.Quaternion(B[segName].quaternion.x, B[segName].quaternion.y, B[segName].quaternion.z, B[segName].quaternion.w);
-        // Convert the physics world rotation into the bone's world delta, then apply it.
-        const worldRestQ = rd.worldQuat.clone();
-        const delta = q.clone().multiply(worldRestQ.clone().invert());
-        applyWorldDeltaBone(b, rd, delta);
-      }
-      pivot.updateMatrixWorld(true);
-    }
+    // Ragdoll bone synchronization is implemented in the motion engine below.
 
     // Stand back up: blend the bot from the ragdoll pose into a standing pose.
     function startGetUp() {
@@ -1350,7 +1301,7 @@
       }
       updatePelvisBtn();
     };
-    const anchoredFeet = { left: new THREE.Vector3(0.1, 0.08, 0), right: new THREE.Vector3(-0.1, 0.08, 0) };
+
 
     /* ----------------------- Built-in animation library ----------------------- */
     // These are the basic moves that work WITHOUT any training or GitHub assets.
@@ -2061,28 +2012,8 @@ Return STRICT JSON: { "motionName": "${loadedRef.name}", "category": "walk|run|i
       }
     }
 
-    /* ----------------------- Per-frame driver ----------------------- */
-    // runActions(dt) lives in Part 5. It handles sits, pickups, jumps, handshakes, throws, and getting up.
-    function frameUpdate(dt) {
-      animClock += dt;
-      if (!modelRoot || !charBasis) return;
+    // Per-frame driver is defined after action handlers below.
 
-      if (ragdoll) {
-        motion.clip = null;          // physics owns the body while it is active
-        motion.moving = false;
-        syncBonesFromRagdoll();
-        updateIKHandles();
-        return;
-      }
-
-      if (activeDrag && motion.clip) { motion.clip = null; motion.moving = false; }   // dragging overrides clips
-      if (motion.clip) { driveTargetFromMotion(dt); moveWithMotion(dt); }
-      runActions(dt);
-      renderRig(dt);
-      updateIKHandles();
-    }
-
-    // ---- end of Part 4. Part 5 defines runActions (actions and physics checks). Part 6 finishes the script. ----
     /* ======================= PART 5: ACTIONS, PHYSICS CHECKS, FRAME DRIVER ======================= */
 
     let jumpFwd = 0;
@@ -2892,7 +2823,15 @@ Use only clip names from the library. Keep speed between 0.5 and 1.8. Use "walk"
           }
         },
         undefined,
-        () => loadDefaultXbot(i + 1)
+        (err) => {
+          console.error('Xbot load failed:', XBOT_URLS[i], err);
+          if (i + 1 < XBOT_URLS.length) {
+            loadDefaultXbot(i + 1);
+          } else {
+            statusBadge.textContent = 'Could not load default Xbot. Use Load Model to choose a local .glb.';
+            addLog('Default Xbot download failed. Check internet access, then use Load Model to select Xbot.glb.', 'msg-err');
+          }
+        }
       );
     }
 
