@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xbot Gemini AI + Real Physics + Basic & GitHub Assets Engine</title>
+  <title>Xbot Gemini Brain + GitHub FBX Assets + Smart IK &amp; Real Physics</title>
   <style>
     :root {
       --bg: #0c1016;
@@ -182,7 +181,7 @@
 <body>
   <div id="viewport">
     <div id="topHud">
-      <div id="statusBadge" class="hudPill">Initializing Arena, Cloth &amp; Real Physics...</div>
+      <div id="statusBadge" class="hudPill">Initializing Arena, FBX Retargeting &amp; Real Physics...</div>
       <div class="hudPill">
         <button id="toggleIkBtn" type="button" class="active">IK &amp; User Hand: ON</button>
         <button id="pelvisModeBtn" type="button" class="active">Pelvis Independent: ON</button>
@@ -198,12 +197,12 @@
 
     <div id="floatingCommandBar">
       <form id="cmdForm">
-        <input id="cmdInput" type="text" placeholder="Try: 'walk with your arm lifted', 'walk like a robot', 'shake my hand', 'talk', 'run', 'jump', 'get up'..." autocomplete="off" />
+        <input id="cmdInput" type="text" placeholder="Try: 'walk', 'walk with one arm lifted', 'walk like a robot', 'pick up the ball', 'shake my hand'..." autocomplete="off" />
         <button id="sendBtn" class="primary" type="submit">Send</button>
       </form>
       <div class="barHint">
-        <span id="brainIndicator">Brain: Built-in Basic Engine (paste Gemini key for full AI)</span>
-        <span>Camera Head-Follow + Real Physics Impact + GitHub Assets</span>
+        <span id="brainIndicator">Brain: Waiting for Gemini API key</span>
+        <span>Command = GitHub FBX Assets + Gemini AI Creativity + Smart IK</span>
       </div>
     </div>
   </div>
@@ -236,10 +235,10 @@
     <div id="log"></div>
 
     <details open>
-      <summary>Built-in Basics &amp; GitHub Repository Assets</summary>
+      <summary>GitHub Repository FBX Assets (Auto-Loaded for AI)</summary>
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">
         <div class="sub">
-          Core basics (<code>idle</code>, <code>walk</code>, <code>run</code>, <code>jump</code>, <code>talk</code>, <code>handshake</code>) work automatically. Add <code>.fbx/.glb</code> files in your repo's <code>assets/</code> folder (e.g. <code>drunk_walk.fbx</code>, <code>happy_walk.fbx</code>, <code>talking_excited.fbx</code>, <code>hand_shake.fbx</code>) and they auto-load as basic motions!
+          All <code>.fbx</code>/<code>.glb</code> animations in your repo's <code>assets/</code> folder (e.g. <code>walking.fbx</code>, <code>happy walk.fbx</code>, <code>idle2.fbx</code>, <code>pickup.fbx</code>, <code>hand_shake.fbx</code>) are retargeted at full 60fps and given to Gemini to select, mix, style &amp; IK-edit!
         </div>
         <div class="row">
           <button id="scanAssetsBtn" type="button" class="primary">Scan GitHub assets/</button>
@@ -251,25 +250,21 @@
           <button id="btnUserMid" type="button">Me: Step Reach (1.15m)</button>
           <button id="btnUserFar" type="button">Me: Far (3.2m)</button>
         </div>
-        <div class="sub" id="mixamoLibList"></div>
+        <div class="sub" id="assetLibList">No assets loaded yet — scanning repo...</div>
+        <div class="row" id="assetQuickBtns"></div>
       </div>
     </details>
 
     <details>
-      <summary>Mixamo Single Clip + Video Mocap Trainer</summary>
+      <summary>Video Mocap Trainer (.mp4 -> bot_training.txt)</summary>
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">
         <div class="row">
-          <button id="loadRefAnimBtn" type="button">Add Mixamo .fbx / .glb</button>
           <button id="loadRefVideoBtn" type="button">Mocap Video (.mp4)</button>
-          <input id="refAnimInput" type="file" accept=".fbx,.glb,.gltf" style="display:none;" />
           <input id="refVideoInput" type="file" accept="video/*" style="display:none;" />
         </div>
         <video id="refVideoEl" controls playsinline muted></video>
-        <input id="refDescInput" type="text" placeholder="Optional description (e.g. 'angry arguing', 'limping')..." />
-        <div class="row">
-          <button id="autoTrainRefBtn" type="button" class="primary" disabled>Auto-Observe &amp; Save to bot_training.txt</button>
-          <button id="previewRefAnimBtn" type="button" disabled>Play Raw Ref</button>
-        </div>
+        <input id="refDescInput" type="text" placeholder="Optional description..." />
+        <button id="autoTrainRefBtn" type="button" class="primary" disabled>Auto-Observe &amp; Save to bot_training.txt</button>
       </div>
     </details>
 
@@ -288,7 +283,7 @@
 
     <div class="card">
       <div class="row" style="justify-content: space-between;">
-        <strong style="font-size:12px;">bot_training.txt (Guide &amp; Learned Memory)</strong>
+        <strong style="font-size:12px;">bot_training.txt (Gemini Training Brain)</strong>
         <div class="row">
           <button id="applyTxtBtn" type="button">Apply</button>
           <button id="reloadRepoBtn" type="button">Reload Repo</button>
@@ -299,7 +294,7 @@
     </div>
 
     <details>
-      <summary>Learned Styles, Poses &amp; Motions</summary>
+      <summary>Saved Poses &amp; Motions (bot_training.txt)</summary>
       <div class="row" id="poseButtons" style="margin-top:7px;"></div>
     </details>
 
@@ -325,7 +320,7 @@
       'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Xbot.glb',
       'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb'
     ];
-    const STORAGE_KEY = 'xbot_bot_training_txt_v7';
+    const STORAGE_KEY = 'xbot_bot_training_txt_v8';
     const GEMINI_KEY_STORAGE = 'xbot_gemini_api_key_v1';
     const GEMINI_MODEL_STORAGE = 'xbot_gemini_model_v1';
     const GH_REPO_STORAGE = 'xbot_gh_repo_v1';
@@ -338,7 +333,8 @@
     const sendBtn = document.getElementById('sendBtn');
     const trainingEditor = document.getElementById('trainingEditor');
     const poseButtons = document.getElementById('poseButtons');
-    const mixamoLibList = document.getElementById('mixamoLibList');
+    const assetLibList = document.getElementById('assetLibList');
+    const assetQuickBtns = document.getElementById('assetQuickBtns');
     const geminiKeyInput = document.getElementById('geminiKeyInput');
     const geminiModelSelect = document.getElementById('geminiModelSelect');
     const thinkSpeedSelect = document.getElementById('thinkSpeedSelect');
@@ -371,6 +367,7 @@
       const owner = window.location.hostname.split('.')[0];
       const seg = window.location.pathname.split('/').filter(Boolean)[0];
       if (owner && seg) ghRepoInput.value = `${owner}/${seg}`;
+      else if (owner) ghRepoInput.value = `${owner}/${owner}.github.io`;
     }
     ghRepoInput.addEventListener('input', () => localStorage.setItem(GH_REPO_STORAGE, ghRepoInput.value.trim()));
 
@@ -378,30 +375,32 @@
     let heldProp = null;
     let modelRoot = null;
     let charBasis = null;
+    let animMixer = null;
+    let currentMixerAction = null;
+    let mixMixerAction = null;
+
     let ragdollActive = false;
     let ragdollBodies = null;
     let ragdollConstraints = [];
-    let ragdollGroundedTimer = 0;
     let balanceGraceTimer = 1.5;
     let leanTipTimer = 0;
     let lastImpactTime = 0;
 
-    let activeAction = null;
-    let activeCreativeMotion = null;
-    let activeRightHandIK = null; // { targetPos: THREE.Vector3, expireAt: number }
+    // Generic AI Orchestration State (FBX + AI Layering + Smart IK)
+    let activePlay = null;     // { assetKey, mixKey, mixWeight, sequence, seqIdx, seqTimer, loop, speedMult, moveSpeed, moveDir, styleEffect, boneOverrides, ikTargets, time, duration, grabbedFlags }
+    let activeNav = null;      // { targetX, targetZ, targetName, stopDist, assetKey, speedMult, onArrivePlan }
+    let getUpAnim = null;      // { t, startPitch, startRoll }
     let pelvisIndependent = true;
     let ikEnabled = true;
     let capeEnabled = true;
     let activeDrag = null;
     let animClock = 0;
-    let idleMixClock = 0;
-    let currentIdleIdx = 0;
+    let idleClock = 0;
+    let activeIdleKey = null;
     let idleLockState = false;
-    let loadedRef = null;
     let floorRefWorldY = 0.08;
     let seatedOnSurface = false;
     let verticalVel = 0;
-    let peakAirY = 0;
     let isAirborne = false;
     let rigLengths = { lArm1: 0.28, lArm2: 0.25, rArm1: 0.28, rArm2: 0.25, lLeg1: 0.42, lLeg2: 0.42, rLeg1: 0.42, rLeg2: 0.42 };
 
@@ -411,7 +410,10 @@
     const anchoredFeet = { left: new THREE.Vector3(0.105, 0.08, 0), right: new THREE.Vector3(-0.105, 0.08, 0) };
     const baseRootPos = new THREE.Vector3();
     const restHipsWorldPos = new THREE.Vector3(0, 0.95, 0);
-    const transitionState = { active: false, elapsed: 0, prepDur: 0.24, blendDur: 0.55, startPose: null, goalPose: null, glanceYaw: 0, glancePitch: 2 };
+    const transitionState = { active: false, elapsed: 0, prepDur: 0.18, blendDur: 0.48, startPose: null, goalPose: null };
+
+    // --- Asset Library (Stores raw parsed FBX/GLB clips + retargeted Three.js AnimationClips!) ---
+    const ASSET_LIBRARY = new Map(); // key (lowercase filename without ext or full filename) -> { key, fileName, rawObj, rawClip, clip, duration, rootDispMeters, rootSpeed, hasRootMotion }
 
     // --- Gemini Settings ---
     geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
@@ -425,7 +427,7 @@
 
     function updateBrainIndicator() {
       const hasKey = Boolean(geminiKeyInput.value.trim());
-      brainIndicator.textContent = hasKey ? `Brain: Gemini (${getSelectedModel()})` : `Brain: Built-in Basic Engine (paste Gemini key for full AI)`;
+      brainIndicator.textContent = hasKey ? `Brain: Gemini (${getSelectedModel()})` : `Brain: Paste Gemini API key on right`;
       brainIndicator.style.color = hasKey ? 'var(--ok)' : 'var(--warn)';
     }
     geminiKeyInput.addEventListener('input', () => { localStorage.setItem(GEMINI_KEY_STORAGE, geminiKeyInput.value.trim()); updateBrainIndicator(); });
@@ -510,17 +512,14 @@
     document.getElementById('btnUserClose').onclick = () => {
       const f = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
       setUserHandPosition(targetPose.hipX + f.x * 0.62, getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) + 1.12, targetPose.hipZ + f.z * 0.62);
-      addLog('User Hand placed close (0.62m). Try "shake my hand"!', 'msg-sys');
     };
     document.getElementById('btnUserMid').onclick = () => {
       const f = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
       setUserHandPosition(targetPose.hipX + f.x * 1.15, getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) + 1.12, targetPose.hipZ + f.z * 1.15);
-      addLog('User Hand placed at step-reach distance (1.15m). Try "shake my hand"!', 'msg-sys');
     };
     document.getElementById('btnUserFar').onclick = () => {
       const f = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
       setUserHandPosition(targetPose.hipX + f.x * 3.2, getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) + 1.12, targetPose.hipZ + f.z * 3.2);
-      addLog('User Hand placed far (3.2m). Try "shake my hand"!', 'msg-sys');
     };
 
     // --- Cannon-es Physics ---
@@ -670,23 +669,17 @@
     for (const c of COLLIDER_BONES) {
       const b = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: matLimb, shape: new CANNON.Sphere(c.r), collisionFilterGroup: GRP_LIMB, collisionFilterMask: GRP_PROP });
       b.collisionResponse = true;
-      // Real physics impact detection: only heavy/fast hits knock the bot down!
       b.addEventListener('collide', (ev) => {
         if (ragdollActive || balanceGraceTimer > 0) return;
         const prop = ev.body;
         if (!prop || prop.mass <= 0) return;
         if (heldProp && heldProp.body === prop) return;
-        if (activeAction?.type === 'goto_kick' && activeAction.targetBody === prop) return;
-        const rvx = prop.velocity.x - b.velocity.x;
-        const rvy = prop.velocity.y - b.velocity.y;
-        const rvz = prop.velocity.z - b.velocity.z;
-        const relSpeed = Math.hypot(rvx, rvy, rvz);
-        const momentum = relSpeed * prop.mass;
+        const rvx = prop.velocity.x - b.velocity.x, rvy = prop.velocity.y - b.velocity.y, rvz = prop.velocity.z - b.velocity.z;
+        const relSpeed = Math.hypot(rvx, rvy, rvz), momentum = relSpeed * prop.mass;
         if (relSpeed > 3.6 && momentum > 6.5 && animClock - lastImpactTime > 0.6) {
           lastImpactTime = animClock;
-          const push = new THREE.Vector3(rvx * 0.48, Math.max(0.25, rvy * 0.25 + 0.4), rvz * 0.48);
           addLog(`Physics Impact! Hit by object (${relSpeed.toFixed(1)} m/s) -> Ragdoll!`, 'msg-sys');
-          activateRagdoll(push, c.key);
+          activateRagdoll(new THREE.Vector3(rvx * 0.48, Math.max(0.25, rvy * 0.25 + 0.4), rvz * 0.48), c.key);
         }
       });
       physWorld.addBody(b);
@@ -795,13 +788,19 @@
       if (!ragdollBodies) return;
       for (const c of ragdollConstraints) physWorld.removeConstraint(c);
       for (const b of Object.values(ragdollBodies)) physWorld.removeBody(b);
-      ragdollBodies = null; ragdollConstraints = []; ragdollActive = false; ragdollGroundedTimer = 0;
+      ragdollBodies = null; ragdollConstraints = []; ragdollActive = false;
+    }
+
+    function stopMixerClips() {
+      if (currentMixerAction) { currentMixerAction.stop(); currentMixerAction = null; }
+      if (mixMixerAction) { mixMixerAction.stop(); mixMixerAction = null; }
     }
 
     function activateRagdoll(initialPush = new THREE.Vector3(), hitPartKey = 'Spine2') {
       if (!modelRoot || !bones.Hips) return;
       clearRagdoll();
-      ragdollActive = true; activeAction = null; activeCreativeMotion = null; activeRightHandIK = null;
+      stopMixerClips();
+      ragdollActive = true; activePlay = null; activeNav = null; getUpAnim = null;
       seatedOnSurface = false; isAirborne = false; verticalVel = 0; leanTipTimer = 0;
       const wp = (n) => { const v = new THREE.Vector3(); if (bones[n]) bones[n].getWorldPosition(v); return v; };
       const mk = (pos, r, mass, velMult = 1) => {
@@ -829,14 +828,13 @@
       link(ragdollBodies.chest, ragdollBodies.rElbow); link(ragdollBodies.rElbow, ragdollBodies.rHand);
       link(ragdollBodies.hips, ragdollBodies.lKnee); link(ragdollBodies.lKnee, ragdollBodies.lFoot);
       link(ragdollBodies.hips, ragdollBodies.rKnee); link(ragdollBodies.rKnee, ragdollBodies.rFoot);
-      // Spine & knee structural stiffness
       link(ragdollBodies.hips, ragdollBodies.head, 6500);
       link(ragdollBodies.hips, ragdollBodies.lFoot, 1800);
       link(ragdollBodies.hips, ragdollBodies.rFoot, 1800);
       statusBadge.textContent = 'Physics: Ragdoll Fall! (Click "Get Up" or "Reset Pose")';
     }
 
-    function syncPoseFromRagdoll(dt) {
+    function syncPoseFromRagdoll() {
       if (!ragdollBodies || !charBasis) return;
       const v = (b) => new THREE.Vector3(b.position.x, b.position.y, b.position.z);
       const sd = (vec, fb) => (vec.lengthSq() > 1e-6 ? vec.normalize() : fb.clone());
@@ -876,26 +874,49 @@
       mapLeg(true, pHips.clone().addScaledVector(charBasis.left, 0.09), v(ragdollBodies.lKnee), v(ragdollBodies.lFoot));
       mapLeg(false, pHips.clone().addScaledVector(charBasis.right, 0.09), v(ragdollBodies.rKnee), v(ragdollBodies.rFoot));
       Object.assign(currentPose, targetPose);
-
-      const spd = ragdollBodies.hips.velocity.length() + ragdollBodies.chest.velocity.length();
-      if (spd < 0.25) ragdollGroundedTimer += dt;
-      else ragdollGroundedTimer = 0;
     }
 
-    function startPhysicalGetUp() {
-      if (!ragdollActive && currentPose.hipY > -0.35 && Math.abs(currentPose.hipPitch) < 35 && Math.abs(currentPose.hipRoll) < 35) {
-        executeActionDirective('stand_up');
-        return;
-      }
+    function startGetUp() {
+      // If there's a get-up FBX asset in GitHub assets, prefer playing it!
+      const getUpAsset = findAssetFuzzy(['get up', 'getup', 'stand up', 'standing up']);
       clearRagdoll();
-      activeCreativeMotion = null; activeRightHandIK = null; seatedOnSurface = false;
+      stopMixerClips();
+      activePlay = null; activeNav = null; seatedOnSurface = false;
       isAirborne = false; verticalVel = 0; leanTipTimer = 0; balanceGraceTimer = 2.6;
       pelvisIndependent = false; updatePelvisBtn();
-      activeAction = { type: 'get_up', t: 0, startHipY: currentPose.hipY, startPitch: currentPose.hipPitch, startRoll: currentPose.hipRoll };
+      if (getUpAsset) {
+        const surfY = getSupportSurfaceY(currentPose.hipX, currentPose.hipZ);
+        Object.assign(targetPose, { ...DEFAULT_POSE, hipX: currentPose.hipX, hipY: surfY, hipZ: currentPose.hipZ, hipYaw: currentPose.hipYaw });
+        Object.assign(currentPose, targetPose);
+        startAssetPlayback({ asset: getUpAsset, loop: false });
+        statusBadge.textContent = `Playing GitHub asset: ${ASSET_LIBRARY.get(getUpAsset).fileName}`;
+        return;
+      }
+      if (currentPose.hipY > -0.35 && Math.abs(currentPose.hipPitch) < 35 && Math.abs(currentPose.hipRoll) < 35) {
+        resetPoseClean();
+        return;
+      }
+      getUpAnim = { t: 0, startPitch: currentPose.hipPitch, startRoll: currentPose.hipRoll };
       statusBadge.textContent = 'Getting back up...';
     }
 
-    // --- Skeleton & Kinematics ---
+    function resetPoseClean() {
+      clearRagdoll();
+      stopMixerClips();
+      activePlay = null; activeNav = null; getUpAnim = null;
+      seatedOnSurface = false; isAirborne = false; verticalVel = 0; leanTipTimer = 0;
+      balanceGraceTimer = 1.6;
+      const surfY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
+      const resetTarget = { ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: surfY, hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw };
+      Object.assign(currentPose, resetTarget);
+      Object.assign(targetPose, resetTarget);
+      transitionState.active = false;
+      updateFootAnchorsFromPose(resetTarget);
+      pelvisIndependent = true; updatePelvisBtn();
+      statusBadge.textContent = 'Pose reset — Ready!';
+    }
+
+    // --- Skeleton & Full FBX Bone Retargeting ---
     const BONE_ALIASES = {
       Hips: ['Hips', 'Pelvis', 'hip', 'hips', 'Root'],
       Spine: ['Spine', 'spine_01', 'spine1'], Spine1: ['Spine1', 'Chest', 'spine_02'], Spine2: ['Spine2', 'UpperChest', 'spine_03'],
@@ -918,6 +939,13 @@
       RightToeBase: ['RightToeBase', 'RightToes', 'toe.R', 'ball_r']
     };
     const FINGER_NAMES = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+    for (const side of ['Left', 'Right']) {
+      for (const fn of FINGER_NAMES) {
+        for (let i = 1; i <= 3; i++) {
+          BONE_ALIASES[`${side}Hand${fn}${i}`] = [`${side}Hand${fn}${i}`, `${side}${fn}${i}`];
+        }
+      }
+    }
 
     function findBoneSmart(root, aliases) {
       const allBones = []; root.traverse(o => { if (o.isBone) allBones.push(o); });
@@ -931,11 +959,150 @@
 
     function recordBoneRest(b) {
       const worldQ = new THREE.Quaternion(); b.getWorldQuaternion(worldQ);
-      return { localQuat: b.quaternion.clone(), localPos: b.position.clone(), localScale: b.scale.clone(), worldQuat: worldQ, invWorldQuat: worldQ.clone().invert() };
+      const parentWorldQ = new THREE.Quaternion();
+      if (b.parent) b.parent.getWorldQuaternion(parentWorldQ);
+      return { localQuat: b.quaternion.clone(), localPos: b.position.clone(), localScale: b.scale.clone(), worldQuat: worldQ, invWorldQuat: worldQ.clone().invert(), parentWorldQuat, invParentWorldQuat: parentWorldQ.clone().invert() };
+    }
+
+    function getModelBasis(rootObj) {
+      rootObj.updateMatrixWorld(true);
+      const wp = (aliases, fb) => { const b = findBoneSmart(rootObj, aliases); const v = new THREE.Vector3(); if (b) { b.getWorldPosition(v); return v; } return fb.clone(); };
+      const sd = (v, fb) => (v.lengthSq() > 1e-6 ? v.normalize() : fb.clone());
+      const pHips = wp(BONE_ALIASES.Hips, new THREE.Vector3(0, 0.95, 0)), pHead = wp(BONE_ALIASES.Head, new THREE.Vector3(0, 1.6, 0));
+      const pLA = wp(BONE_ALIASES.LeftArm, new THREE.Vector3(0.18, 1.4, 0)), pRA = wp(BONE_ALIASES.RightArm, new THREE.Vector3(-0.18, 1.4, 0));
+      const pLF = wp(BONE_ALIASES.LeftFoot, new THREE.Vector3(0.1, 0.08, 0)), pRF = wp(BONE_ALIASES.RightFoot, new THREE.Vector3(-0.1, 0.08, 0));
+      const up = sd(pHead.clone().sub(pHips), new THREE.Vector3(0, 1, 0));
+      const rawL = pLA.clone().sub(pRA); rawL.addScaledVector(up, -rawL.dot(up));
+      const left = sd(rawL, new THREE.Vector3(1, 0, 0));
+      let forward = sd(new THREE.Vector3().crossVectors(left, up), new THREE.Vector3(0, 0, 1));
+      const bToe = findBoneSmart(rootObj, BONE_ALIASES.LeftToeBase);
+      if (bToe) {
+        const pToe = new THREE.Vector3(); bToe.getWorldPosition(pToe);
+        const td = pToe.sub(pLF); td.addScaledVector(up, -td.dot(up));
+        if (td.lengthSq() > 1e-5 && td.dot(forward) < 0) forward.negate();
+      }
+      const height = Math.max(0.2, pHead.y - Math.min(pLF.y, pRF.y));
+      return { up, left, forward, right: left.clone().negate(), height };
+    }
+
+    // Retarget ANY Mixamo/Humanoid FBX/GLB clip into a native 60fps Three.js AnimationClip for modelRoot!
+    function retargetClipToActiveModel(srcObj, srcClip) {
+      if (!modelRoot || !charBasis || !srcClip) return null;
+      const srcBasis = getModelBasis(srcObj);
+      const srcMat = new THREE.Matrix4().makeBasis(srcBasis.left, srcBasis.up, srcBasis.forward);
+      const dstMat = new THREE.Matrix4().makeBasis(charBasis.left, charBasis.up, charBasis.forward);
+      const rAlign = new THREE.Quaternion().setFromRotationMatrix(dstMat.multiply(srcMat.transpose())).normalize();
+      const invRAlign = rAlign.clone().invert();
+
+      // Map bones present in both source and destination
+      const srcBones = {}, srcRestInvWorld = {};
+      for (const [key, aliases] of Object.entries(BONE_ALIASES)) {
+        if (!bones[key]) continue;
+        const sb = findBoneSmart(srcObj, aliases);
+        if (sb) {
+          srcBones[key] = sb;
+          const q = new THREE.Quaternion(); sb.getWorldQuaternion(q);
+          srcRestInvWorld[key] = q.invert();
+        }
+      }
+      const srcHips = srcBones.Hips;
+      const srcHipsRestPos = new THREE.Vector3();
+      if (srcHips) srcHips.getWorldPosition(srcHipsRestPos);
+      const scaleToDst = (charBasis.height || 1.52) / Math.max(0.2, srcBasis.height);
+
+      // Walk modelRoot hierarchy top-down to guarantee exact order
+      const dstChain = [];
+      const boneToKey = new Map(Object.entries(bones).map(([k, b]) => [b, k]));
+      modelRoot.traverse((obj) => {
+        if (obj.isBone || obj === bones.Hips?.parent) dstChain.push(obj);
+      });
+
+      const dur = Math.max(0.1, srcClip.duration);
+      const fps = 30;
+      const numSamples = THREE.MathUtils.clamp(Math.round(dur * fps) + 1, 8, 240);
+      const times = new Float32Array(numSamples);
+      const quatBuffers = {};
+      for (const key of Object.keys(srcBones)) quatBuffers[key] = new Float32Array(numSamples * 4);
+
+      const mixer = new THREE.AnimationMixer(srcObj);
+      mixer.clipAction(srcClip).play();
+
+      const tmpQ = new THREE.Quaternion();
+      const hipPositions = [];
+
+      for (let s = 0; s < numSamples; s++) {
+        const t = (s / (numSamples - 1)) * dur;
+        times[s] = t;
+        mixer.setTime(t);
+        srcObj.updateMatrixWorld(true);
+
+        if (srcHips) {
+          const hp = new THREE.Vector3(); srcHips.getWorldPosition(hp);
+          hipPositions.push(hp.sub(srcHipsRestPos).applyQuaternion(rAlign).multiplyScalar(scaleToDst));
+        }
+
+        // Compute world deltas for all mapped bones
+        const qWorldDeltas = {};
+        for (const [key, sb] of Object.entries(srcBones)) {
+          sb.getWorldQuaternion(tmpQ);
+          qWorldDeltas[key] = rAlign.clone().multiply(tmpQ).multiply(srcRestInvWorld[key]).multiply(invRAlign).normalize();
+        }
+
+        // Compute destination local quaternions top-down
+        const curWorldQ = new Map();
+        for (const obj of dstChain) {
+          const key = boneToKey.get(obj);
+          const rd = key ? restData[key] : null;
+          let parentW = curWorldQ.get(obj.parent);
+          if (!parentW) {
+            parentW = new THREE.Quaternion();
+            if (obj.parent) obj.parent.getWorldQuaternion(parentW);
+          }
+
+          if (key && qWorldDeltas[key] && rd) {
+            const desiredW = qWorldDeltas[key].clone().multiply(rd.worldQuat);
+            const localQ = parentW.clone().invert().multiply(desiredW).normalize();
+            quatBuffers[key][s * 4] = localQ.x;
+            quatBuffers[key][s * 4 + 1] = localQ.y;
+            quatBuffers[key][s * 4 + 2] = localQ.z;
+            quatBuffers[key][s * 4 + 3] = localQ.w;
+            curWorldQ.set(obj, desiredW);
+          } else {
+            const w = parentW.clone().multiply(obj.quaternion);
+            curWorldQ.set(obj, w);
+          }
+        }
+      }
+
+      const tracks = [];
+      for (const [key, buf] of Object.entries(quatBuffers)) {
+        tracks.push(new THREE.QuaternionKeyframeTrack(`${bones[key].name}.quaternion`, times, buf));
+      }
+
+      // Compute horizontal root travel & vertical hip bounce
+      let totalHoriz = 0;
+      const hipYCurve = new Float32Array(numSamples);
+      if (hipPositions.length === numSamples) {
+        totalHoriz = Math.hypot(
+          hipPositions[numSamples - 1].x - hipPositions[0].x,
+          hipPositions[numSamples - 1].z - hipPositions[0].z
+        );
+        for (let s = 0; s < numSamples; s++) hipYCurve[s] = hipPositions[s].y;
+      }
+
+      const bakedClip = new THREE.AnimationClip(srcClip.name || 'retargeted', dur, tracks);
+      return {
+        clip: bakedClip,
+        duration: dur,
+        hipYCurve,
+        rootDispMeters: totalHoriz,
+        rootSpeed: totalHoriz > 0.25 ? totalHoriz / dur : 0
+      };
     }
 
     function initSkeleton(gltfScene) {
       clearRagdoll();
+      stopMixerClips();
       if (modelRoot) scene.remove(modelRoot);
       Object.keys(bones).forEach(k => delete bones[k]); Object.keys(restData).forEach(k => delete restData[k]);
       fingerRig.left = {}; fingerRig.right = {};
@@ -951,8 +1118,11 @@
       baseRootPos.copy(modelRoot.position); modelRoot.updateMatrixWorld(true);
 
       for (const [key, aliases] of Object.entries(BONE_ALIASES)) {
-        const b = findBoneSmart(modelRoot, aliases); if (b) { bones[key] = b; restData[key] = recordBoneRest(b); }
+        const b = findBoneSmart(modelRoot, aliases);
+        if (b) { bones[key] = b; restData[key] = recordBoneRest(b); }
       }
+
+      animMixer = new THREE.AnimationMixer(modelRoot);
 
       const wp = (name, fb = new THREE.Vector3()) => { const v = new THREE.Vector3(); if (bones[name]) { bones[name].getWorldPosition(v); return v; } return fb.clone(); };
       const sd = (vec, fb) => (vec.lengthSq() > 1e-6 ? vec.normalize() : fb.clone());
@@ -988,6 +1158,7 @@
 
       charBasis = {
         up, left, right, forward,
+        height: Math.max(0.2, pHead.y - Math.min(pLFoot.y, pRFoot.y)),
         leftArmFrame: buildArmFrame(sd(pLFore.clone().sub(pLArm), left)),
         rightArmFrame: buildArmFrame(sd(pRFore.clone().sub(pRArm), right)),
         leftLegFrame: buildLegFrame(sd(pLLeg.clone().sub(pLUpLeg), up.clone().negate())),
@@ -1007,9 +1178,7 @@
       for (const side of ['Left', 'Right']) {
         const sKey = side.toLowerCase(), sideVec = side === 'Left' ? left : right, handBone = bones[`${side}Hand`];
         if (!handBone) continue;
-        const thumb1 = findBoneSmart(modelRoot, [`${side}HandThumb1`, `${side}Thumb1`]);
-        const pinky1 = findBoneSmart(modelRoot, [`${side}HandPinky1`, `${side}Pinky1`]);
-        const middle1 = findBoneSmart(modelRoot, [`${side}HandMiddle1`, `${side}Middle1`]);
+        const thumb1 = bones[`${side}HandThumb1`], pinky1 = bones[`${side}HandPinky1`], middle1 = bones[`${side}HandMiddle1`];
         let palmInward = up.clone().negate();
         if (thumb1 && pinky1 && middle1) {
           const pH = new THREE.Vector3(), pT = new THREE.Vector3(), pP = new THREE.Vector3(), pM = new THREE.Vector3();
@@ -1021,9 +1190,8 @@
         for (const fName of FINGER_NAMES) {
           const chain = [];
           for (let i = 1; i <= 3; i++) {
-            const fb = findBoneSmart(modelRoot, [`${side}Hand${fName}${i}`, `${side}${fName}${i}`]);
+            const key = `${side}Hand${fName}${i}`, fb = bones[key];
             if (fb) {
-              const key = `${side}Hand${fName}${i}`; restData[key] = recordBoneRest(fb);
               const fPos = new THREE.Vector3(), cPos = new THREE.Vector3(); fb.getWorldPosition(fPos);
               if (fb.children[0]) fb.children[0].getWorldPosition(cPos); else cPos.copy(fPos).add(sideVec);
               const fDir = sd(cPos.sub(fPos), sideVec);
@@ -1033,6 +1201,12 @@
           }
           if (chain.length > 0) fingerRig[sKey][fName.toLowerCase()] = chain;
         }
+      }
+
+      // Re-retarget any already loaded assets to the new model skeleton
+      for (const entry of ASSET_LIBRARY.values()) {
+        const ret = retargetClipToActiveModel(entry.rawObj, entry.rawClip);
+        if (ret) Object.assign(entry, ret);
       }
     }
 
@@ -1098,7 +1272,6 @@
 
     const learnedPoses = new Map();
     const learnedMotions = new Map();
-    const learnedStyles = new Map();
     const targetPose = { ...DEFAULT_POSE };
     const currentPose = { ...DEFAULT_POSE };
     const chatHistory = [];
@@ -1114,13 +1287,11 @@
       anchoredFeet.right.set(rx, floorRefWorldY + getSupportSurfaceY(rx, rz, false), rz);
     }
 
-    function easeIntoPose(goalPose, glanceYaw = 0, prepDur = 0.18, blendDur = 0.5) {
+    function easeIntoPose(goalPose, prepDur = 0.14, blendDur = 0.45) {
       transitionState.active = true; transitionState.elapsed = 0;
       transitionState.prepDur = prepDur; transitionState.blendDur = blendDur;
       transitionState.startPose = { ...currentPose };
       transitionState.goalPose = sanitizePose(goalPose, targetPose);
-      transitionState.glanceYaw = glanceYaw || 0;
-      transitionState.glancePitch = 2;
       Object.assign(targetPose, transitionState.goalPose);
     }
 
@@ -1134,119 +1305,7 @@
       updatePelvisBtn();
     };
 
-    // --- Built-in Core Basic Animations + GitHub Assets Library ---
-    function classifyAnimCategory(name) {
-      const n = name.toLowerCase();
-      if (/walk|limp|march|sneak|stagger|strut|drunk|happy/.test(n) && !/idle|talk/.test(n)) return 'walk';
-      if (/run|sprint|jog/.test(n)) return 'run';
-      if (/idle|stand|breath|bored|wait/.test(n)) return 'idle';
-      if (/talk|speak|chat|argu|explain|convers/.test(n)) return 'talk';
-      if (/shake|hand|greet|wave|hug|bow|point/.test(n)) return 'interaction';
-      return 'other';
-    }
-
-    const MIXAMO_LIBRARY = new Map([
-      ['idle', {
-        category: 'idle', duration: 2.8, loop: true, strideMeters: 0, builtIn: true,
-        frames: [
-          { lArmDown: 72, rArmDown: 72, lElbow: 15, rElbow: 15, torsoRoll: -1.5, lShoulderUp: 1, rShoulderUp: 1 },
-          { lArmDown: 70, rArmDown: 70, lElbow: 18, rElbow: 17, torsoRoll: 1.5, lShoulderUp: -1, rShoulderUp: -1 }
-        ]
-      }],
-      ['idle_shift', {
-        category: 'idle', duration: 3.4, loop: true, strideMeters: 0, builtIn: true,
-        frames: [
-          { lArmDown: 70, rArmDown: 74, lElbow: 18, rElbow: 28, torsoRoll: -3, torsoYaw: -4, rArmFwd: 10 },
-          { lArmDown: 74, rArmDown: 70, lElbow: 26, rElbow: 16, torsoRoll: 3, torsoYaw: 4, lArmFwd: 10 }
-        ]
-      }],
-      ['walk', {
-        category: 'walk', duration: 1.0, loop: true, strideMeters: 1.28, builtIn: true,
-        frames: [
-          { lThighFwd: 24, lKnee: 8, rThighFwd: -18, rKnee: 18, lArmFwd: -18, rArmFwd: 20, lArmDown: 70, rArmDown: 70, lElbow: 20, rElbow: 20, torsoYaw: 5, hipY: 0 },
-          { lThighFwd: 4, lKnee: 14, rThighFwd: 10, rKnee: 46, lArmFwd: 2, rArmFwd: -2, lArmDown: 70, rArmDown: 70, lElbow: 24, rElbow: 24, torsoYaw: 0, hipY: -0.025 },
-          { lThighFwd: -18, lKnee: 18, rThighFwd: 24, rKnee: 8, lArmFwd: 20, rArmFwd: -18, lArmDown: 70, rArmDown: 70, lElbow: 20, rElbow: 20, torsoYaw: -5, hipY: 0 },
-          { lThighFwd: 10, lKnee: 46, rThighFwd: 4, rKnee: 14, lArmFwd: -2, rArmFwd: 2, lArmDown: 70, rArmDown: 70, lElbow: 24, rElbow: 24, torsoYaw: 0, hipY: -0.025 }
-        ]
-      }],
-      ['run', {
-        category: 'run', duration: 0.64, loop: true, strideMeters: 2.38, builtIn: true,
-        frames: [
-          { lThighFwd: 46, lKnee: 35, rThighFwd: -32, rKnee: 55, lArmFwd: -36, rArmFwd: 44, lArmDown: 66, rArmDown: 66, lElbow: 92, rElbow: 92, torsoPitch: 14, hipY: 0.04 },
-          { lThighFwd: 8, lKnee: 22, rThighFwd: 22, rKnee: 95, lArmFwd: 6, rArmFwd: -6, lArmDown: 66, rArmDown: 66, lElbow: 90, rElbow: 90, torsoPitch: 14, hipY: -0.02 },
-          { lThighFwd: -32, lKnee: 55, rThighFwd: 46, rKnee: 35, lArmFwd: 44, rArmFwd: -36, lArmDown: 66, rArmDown: 66, lElbow: 92, rElbow: 92, torsoPitch: 14, hipY: 0.04 },
-          { lThighFwd: 22, lKnee: 95, rThighFwd: 8, rKnee: 22, lArmFwd: -6, rArmFwd: 6, lArmDown: 66, rArmDown: 66, lElbow: 90, rElbow: 90, torsoPitch: 14, hipY: -0.02 }
-        ]
-      }],
-      ['jump', {
-        category: 'other', duration: 1.15, loop: false, strideMeters: 0, builtIn: true,
-        frames: [
-          { hipY: -0.22, lThighFwd: 42, rThighFwd: 42, lKnee: 58, rKnee: 58, lArmFwd: -25, rArmFwd: -25, torsoPitch: 18 },
-          { hipY: 0.58, lThighFwd: 18, rThighFwd: 28, lKnee: 35, rKnee: 55, lArmDown: -95, rArmDown: -95, torsoPitch: -4 },
-          { hipY: -0.18, lThighFwd: 35, rThighFwd: 35, lKnee: 48, rKnee: 48, lArmDown: 60, rArmDown: 60, torsoPitch: 14 },
-          { hipY: 0, lThighFwd: 0, rThighFwd: 0, lKnee: 0, rKnee: 0, lArmDown: 72, rArmDown: 72, torsoPitch: 0 }
-        ]
-      }],
-      ['talk', {
-        category: 'talk', duration: 1.8, loop: true, strideMeters: 0, builtIn: true,
-        frames: [
-          { torsoPitch: 4, torsoYaw: -6, headPitch: -3, headYaw: 5, lArmDown: 56, lArmFwd: 42, lElbow: 88, rArmDown: 52, rArmFwd: 56, rElbow: 68, lWristPitch: 12, rWristPitch: -15 },
-          { torsoPitch: 6, torsoYaw: 8, headPitch: 4, headYaw: -5, lArmDown: 48, lArmFwd: 62, lElbow: 62, rArmDown: 56, rArmFwd: 44, rElbow: 92, lWristPitch: -14, rWristPitch: 14 }
-        ]
-      }],
-      ['talk_expressive', {
-        category: 'talk', duration: 1.5, loop: true, strideMeters: 0, builtIn: true,
-        frames: [
-          { torsoPitch: 8, torsoYaw: -10, headPitch: -5, lArmDown: 42, lArmFwd: 65, lElbow: 74, rArmDown: 38, rArmFwd: 78, rElbow: 48 },
-          { torsoPitch: 10, torsoYaw: 12, headPitch: 4, lArmDown: 36, lArmFwd: 80, lElbow: 45, rArmDown: 48, rArmFwd: 54, rElbow: 88 }
-        ]
-      }],
-      ['handshake', {
-        category: 'interaction', duration: 1.1, loop: true, strideMeters: 0, builtIn: true,
-        frames: [
-          { torsoPitch: 6, rArmDown: 48, rArmFwd: 82, rArmTwist: -40, rElbow: 36, rThumbCurl: 35, rIndexCurl: 40, rMiddleCurl: 40, rRingCurl: 45, rPinkyCurl: 45, lArmDown: 72, lElbow: 18 },
-          { torsoPitch: 6, rArmDown: 58, rArmFwd: 78, rArmTwist: -40, rElbow: 44, rThumbCurl: 35, rIndexCurl: 40, rMiddleCurl: 40, rRingCurl: 45, rPinkyCurl: 45, lArmDown: 72, lElbow: 18 }
-        ]
-      }],
-      ['climb', {
-        category: 'other', duration: 1.1, loop: true, strideMeters: 0, builtIn: true,
-        frames: [
-          { lArmDown: -65, lArmFwd: 55, lElbow: 45, rArmDown: 20, rArmFwd: 65, rElbow: 95, lThighFwd: 20, lKnee: 30, rThighFwd: 75, rKnee: 95 },
-          { lArmDown: 20, lArmFwd: 65, lElbow: 95, rArmDown: -65, rArmFwd: 55, rElbow: 45, lThighFwd: 75, lKnee: 95, rThighFwd: 20, rKnee: 30 }
-        ]
-      }],
-      ['wave', {
-        category: 'interaction', duration: 0.8, loop: true, strideMeters: 0, builtIn: true,
-        frames: [
-          { lArmDown: 72, rArmDown: -65, rArmFwd: 22, rArmTwist: -65, rElbow: 70 },
-          { lArmDown: 72, rArmDown: -65, rArmFwd: 22, rArmTwist: -65, rElbow: 102 }
-        ]
-      }]
-    ]);
-
-    function getAnimsByCategory(cat) {
-      return [...MIXAMO_LIBRARY.entries()].filter(([, v]) => v.category === cat).map(([k]) => k);
-    }
-
-    function findBestAnimByKeywords(keywords, fallback = null) {
-      const keys = [...MIXAMO_LIBRARY.keys()];
-      // Prefer GitHub asset (non-builtIn) first if matching!
-      const sorted = keys.sort((a, b) => (MIXAMO_LIBRARY.get(a).builtIn ? 1 : 0) - (MIXAMO_LIBRARY.get(b).builtIn ? 1 : 0));
-      for (const kw of keywords) {
-        const hit = sorted.find(k => k.includes(kw));
-        if (hit) return hit;
-      }
-      return fallback;
-    }
-
-    function refreshMixamoUI() {
-      const assets = [...MIXAMO_LIBRARY.entries()].filter(([, v]) => !v.builtIn).map(([k, v]) => `${k} [${v.category}]`);
-      const basics = [...MIXAMO_LIBRARY.entries()].filter(([, v]) => v.builtIn).map(([k]) => k);
-      mixamoLibList.textContent = `Built-ins: ${basics.join(', ')}${assets.length ? ' | GitHub/Loaded Assets: ' + assets.join(', ') : ''}`;
-    }
-    refreshMixamoUI();
-
-    // --- Arm & Singularity-Free Leg Kinematics ---
+    // --- Arm, Leg & World-Space IK Layering ---
     function getUpperArmDir(side, downDeg, fwdDeg) {
       const sideVec = side === 'left' ? charBasis.left : charBasis.right;
       const dRad = THREE.MathUtils.degToRad(downDeg), fRad = THREE.MathUtils.degToRad(fwdDeg);
@@ -1263,7 +1322,7 @@
       return targetDir;
     }
 
-    function applyUpperArm(side, downDeg, fwdDeg, twistDeg) {
+    function applyUpperArm(side, downDeg, fwdDeg, twistDeg, rotYawMat = null) {
       const isLeft = side === 'left', sideVec = isLeft ? charBasis.left : charBasis.right;
       const frame = isLeft ? charBasis.leftArmFrame : charBasis.rightArmFrame;
       const u = getUpperArmDir(side, downDeg, fwdDeg);
@@ -1272,7 +1331,18 @@
       if (ortho.lengthSq() < 1e-4) { ortho.crossVectors(charBasis.up, u); if (ortho.lengthSq() < 1e-4) ortho.crossVectors(charBasis.forward, u); }
       const bendDir = ortho.normalize().negate().applyAxisAngle(u, THREE.MathUtils.degToRad(isLeft ? -twistDeg : twistDeg)).normalize();
       const hinge = new THREE.Vector3().crossVectors(u, bendDir).normalize();
-      applyWorldDelta(isLeft ? 'LeftArm' : 'RightArm', new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, bendDir, hinge).multiply(frame.invRestMat)));
+      let qWorldDelta = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, bendDir, hinge).multiply(frame.invRestMat));
+      if (rotYawMat) {
+        // Apply in character-facing world frame regardless of mixer's current spine twist!
+        const bone = bones[isLeft ? 'LeftArm' : 'RightArm'], rd = restData[isLeft ? 'LeftArm' : 'RightArm'];
+        if (bone && rd && bone.parent) {
+          const curParentW = new THREE.Quaternion(); bone.parent.getWorldQuaternion(curParentW);
+          const desiredW = rotYawMat.clone().multiply(qWorldDelta).multiply(rd.worldQuat);
+          bone.quaternion.copy(curParentW.invert().multiply(desiredW).normalize());
+          return;
+        }
+      }
+      applyWorldDelta(isLeft ? 'LeftArm' : 'RightArm', qWorldDelta);
     }
 
     function applyForeArm(side, bendDeg) {
@@ -1311,7 +1381,6 @@
       }
     }
 
-    // --- 2-Bone IK + World-Space Right Arm IK ---
     function solveTwoBoneIK(rootPos, targetPos, len1, len2, poleDir) {
       const diff = targetPos.clone().sub(rootPos), rawDist = diff.length();
       const d = THREE.MathUtils.clamp(rawDist, Math.abs(len1 - len2) + 0.02, (len1 + len2) * 0.992);
@@ -1326,37 +1395,59 @@
       return { u, bendDeg: THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(v), -1, 1))) };
     }
 
-    function applyRightArmWorldIK(targetWorldPos, shakeOffsetY = 0) {
-      if (!bones.RightArm || !bones.RightShoulder || !restData.RightShoulder || !charBasis) return;
+    // Smart IK Touch: blends world-space 2-bone Arm IK cleanly ON TOP of any playing FBX!
+    function applyArmWorldIK(side, targetWorldPos, blend = 1.0, twistDeg = -30) {
+      const isLeft = side === 'left';
+      const armKey = isLeft ? 'LeftArm' : 'RightArm', foreKey = isLeft ? 'LeftForeArm' : 'RightForeArm', shKey = isLeft ? 'LeftShoulder' : 'RightShoulder';
+      if (!bones[armKey] || !bones[foreKey] || !charBasis) return;
       modelRoot.updateMatrixWorld(true);
+
       const shPos = new THREE.Vector3();
-      bones.RightArm.getWorldPosition(shPos);
-
-      const aimTarget = targetWorldPos.clone().add(new THREE.Vector3(0, shakeOffsetY, 0));
+      bones[armKey].getWorldPosition(shPos);
       const facing = getFacingVector(currentPose.hipYaw);
-      const rightSide = new THREE.Vector3().crossVectors(facing, charBasis.up).normalize();
-      const poleWorld = facing.clone().multiplyScalar(-0.6).addScaledVector(charBasis.up, -0.65).addScaledVector(rightSide, 0.45).normalize();
+      const sideDir = new THREE.Vector3().crossVectors(facing, charBasis.up).normalize().multiplyScalar(isLeft ? -1 : 1);
+      const poleWorld = facing.clone().multiplyScalar(-0.6).addScaledVector(charBasis.up, -0.65).addScaledVector(sideDir, 0.45).normalize();
 
-      const { u, bendDeg } = solveTwoBoneIK(shPos, aimTarget, rigLengths.rArm1, rigLengths.rArm2, poleWorld);
+      const L1 = isLeft ? rigLengths.lArm1 : rigLengths.rArm1, L2 = isLeft ? rigLengths.lArm2 : rigLengths.rArm2;
+      const { u, bendDeg } = solveTwoBoneIK(shPos, targetWorldPos, L1, L2, poleWorld);
       const ortho = poleWorld.clone().addScaledVector(u, -poleWorld.dot(u));
       if (ortho.lengthSq() < 1e-4) ortho.set(0, -1, 0);
-      // Handshake twist (-40 deg so palm faces inward toward user's hand)
-      const bendDirWorld = ortho.normalize().negate().applyAxisAngle(u, THREE.MathUtils.degToRad(-40)).normalize();
+      const bendDirWorld = ortho.normalize().negate().applyAxisAngle(u, THREE.MathUtils.degToRad(isLeft ? -twistDeg : twistDeg)).normalize();
       const hingeWorld = new THREE.Vector3().crossVectors(u, bendDirWorld).normalize();
+      const armFrame = isLeft ? charBasis.leftArmFrame : charBasis.rightArmFrame;
       const qArmWorldDelta = new THREE.Quaternion().setFromRotationMatrix(
-        new THREE.Matrix4().makeBasis(u, bendDirWorld, hingeWorld).multiply(charBasis.rightArmFrame.invRestMat)
+        new THREE.Matrix4().makeBasis(u, bendDirWorld, hingeWorld).multiply(armFrame.invRestMat)
       );
 
       const parentWorldQ = new THREE.Quaternion();
-      bones.RightArm.parent.getWorldQuaternion(parentWorldQ);
-      const parentRd = restData.RightShoulder || restData.Spine2;
+      bones[armKey].parent.getWorldQuaternion(parentWorldQ);
+      const parentRd = restData[shKey] || restData.Spine2;
       const qParentDelta = parentWorldQ.multiply(parentRd.invWorldQuat);
 
-      applyWorldDelta('RightArm', qParentDelta.invert().multiply(qArmWorldDelta));
-      applyForeArm('right', bendDeg);
+      const armRd = restData[armKey];
+      const ikArmLocalQ = armRd.localQuat.clone().multiply(armRd.invWorldQuat).multiply(qParentDelta.invert().multiply(qArmWorldDelta)).multiply(armRd.worldQuat).normalize();
+      const foreRd = restData[foreKey];
+      const ikForeLocalQ = foreRd.localQuat.clone().multiply(foreRd.invWorldQuat).multiply(qAxis(armFrame.hinge, bendDeg)).multiply(foreRd.worldQuat).normalize();
+
+      bones[armKey].quaternion.slerp(ikArmLocalQ, blend);
+      bones[foreKey].quaternion.slerp(ikForeLocalQ, blend);
       modelRoot.updateMatrixWorld(true);
     }
 
+    function resolveNamedTargetPos(targetSpec) {
+      if (Array.isArray(targetSpec) && targetSpec.length >= 3) return new THREE.Vector3(targetSpec[0], targetSpec[1], targetSpec[2]);
+      const name = String(targetSpec || '').toLowerCase();
+      if (name.includes('ball')) return new THREE.Vector3(ballBody.position.x, ballBody.position.y, ballBody.position.z);
+      if (name.includes('cube')) return new THREE.Vector3(cubeBody.position.x, cubeBody.position.y, cubeBody.position.z);
+      if (name.includes('user') || name.includes('hand') || name.includes('me')) return userHandMesh.position.clone();
+      if (name.includes('stair')) return new THREE.Vector3(st.x, st.steps * st.stepHeight, st.zMax + 0.5);
+      if (name.includes('ladder')) return new THREE.Vector3(lad.x, 0, lad.z - 0.5);
+      if (name.includes('fence')) return new THREE.Vector3(fnc.x, 0, fnc.z);
+      for (const [cName, cInfo] of Object.entries(ARENA_TOOLS.circles)) if (name.includes(cName)) return new THREE.Vector3(cInfo.x, 0, cInfo.z);
+      return null;
+    }
+
+    // --- Interactive IK Handles ---
     const ikHandles = {}, ikGroup = new THREE.Group();
     scene.add(ikGroup);
     const IK_CONFIG = [
@@ -1378,12 +1469,10 @@
     };
 
     function solveBodyIKDrag(ikId, worldTarget) {
-      if (ikId === 'UserHand') {
-        setUserHandPosition(worldTarget.x, worldTarget.y, worldTarget.z);
-        return;
-      }
+      if (ikId === 'UserHand') { setUserHandPosition(worldTarget.x, worldTarget.y, worldTarget.z); return; }
       if (!charBasis || !bones.Hips) return;
-      activeAction = null; activeCreativeMotion = null; activeRightHandIK = null; transitionState.active = false; seatedOnSurface = false;
+      stopMixerClips();
+      activePlay = null; activeNav = null; getUpAnim = null; transitionState.active = false; seatedOnSurface = false;
       targetPose.animMode = 'none'; targetPose.oscillations = [];
       const wp = (name) => { const v = new THREE.Vector3(); if (bones[name]) bones[name].getWorldPosition(v); return v; };
       const bodyInvQ = qAxis(charBasis.forward, -targetPose.hipRoll).multiply(qAxis(charBasis.left, -targetPose.hipPitch)).multiply(qAxis(charBasis.up, -targetPose.hipYaw));
@@ -1419,12 +1508,6 @@
           const pull = diff.clone().divideScalar(dist);
           targetPose.torsoPitch = THREE.MathUtils.clamp(targetPose.torsoPitch + pull.dot(charBasis.forward) * 18, -40, 70);
           targetPose.torsoRoll = THREE.MathUtils.clamp(targetPose.torsoRoll - pull.dot(charBasis.left) * 18, -40, 40);
-          if (dist > L1 * 1.65) {
-            const bp = pull.multiplyScalar((dist - L1 * 1.65) * 0.6);
-            targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + bp.x, -9.8, 9.8);
-            targetPose.hipY = THREE.MathUtils.clamp(targetPose.hipY + bp.y, -1.05, 4.0);
-            targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + bp.z, -9.8, 9.8);
-          }
         }
         const u = diff.normalize().applyQuaternion(bodyInvQ);
         const fwdDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(charBasis.forward), -1, 1)));
@@ -1529,113 +1612,101 @@
     renderer.domElement.addEventListener('pointerup', endDrag);
     renderer.domElement.addEventListener('pointercancel', endDrag);
 
-    // --- Creative Locomotion, Mixing, Layering & Real Physics ---
+    // --- FBX Asset Playback & Creative Layering Engine ---
+    function findAssetFuzzy(keywords) {
+      for (const kw of keywords) {
+        const lkw = kw.toLowerCase().replace(/\.[^.]+$/, '');
+        if (ASSET_LIBRARY.has(lkw)) return lkw;
+        for (const [k, v] of ASSET_LIBRARY.entries()) {
+          if (v.fileName.toLowerCase() === kw.toLowerCase() || k.includes(lkw)) return k;
+        }
+      }
+      return null;
+    }
+
+    function getIdleAssetKeys() {
+      return [...ASSET_LIBRARY.keys()].filter(k => /idle|stand|wait|breath/.test(k));
+    }
+
+    function activateMixerClip(entry, loop = true, fadeDur = 0.25, mixEntry = null, mixWeight = 0) {
+      if (!animMixer || !entry || !entry.clip) return;
+      const nextAct = animMixer.clipAction(entry.clip);
+      nextAct.reset();
+      nextAct.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+      nextAct.clampWhenFinished = !loop;
+      nextAct.setEffectiveWeight(1 - mixWeight);
+      nextAct.play();
+
+      if (currentMixerAction && currentMixerAction !== nextAct) {
+        currentMixerAction.crossFadeTo(nextAct, fadeDur, false);
+      }
+      currentMixerAction = nextAct;
+
+      if (mixEntry && mixEntry.clip && mixWeight > 0.02) {
+        const mAct = animMixer.clipAction(mixEntry.clip);
+        mAct.reset();
+        mAct.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+        mAct.setEffectiveWeight(mixWeight);
+        mAct.play();
+        mixMixerAction = mAct;
+      } else if (mixMixerAction) {
+        mixMixerAction.stop();
+        mixMixerAction = null;
+      }
+    }
+
+    function startAssetPlayback(plan) {
+      const key = findAssetFuzzy([plan.asset || '']) || (Array.isArray(plan.sequence) && plan.sequence.length ? findAssetFuzzy([plan.sequence[0]]) : null);
+      if (!key) return false;
+      const entry = ASSET_LIBRARY.get(key);
+      const mixKey = plan.mixAsset ? findAssetFuzzy([plan.mixAsset]) : null;
+      const mixEntry = mixKey ? ASSET_LIBRARY.get(mixKey) : null;
+      const loop = plan.loop !== false;
+
+      clearRagdoll();
+      getUpAnim = null;
+      seatedOnSurface = false;
+      pelvisIndependent = false; updatePelvisBtn();
+      transitionState.active = false;
+      activeIdleKey = null;
+
+      activateMixerClip(entry, loop, 0.25, mixEntry, safeNum(plan.mixWeight, 0.45, 0, 1));
+
+      const seqKeys = Array.isArray(plan.sequence) ? plan.sequence.map(s => findAssetFuzzy([s])).filter(Boolean) : [];
+      activePlay = {
+        assetKey: key,
+        mixKey,
+        mixWeight: safeNum(plan.mixWeight, 0.45, 0, 1),
+        sequence: seqKeys,
+        seqIdx: 0,
+        seqTimer: 0,
+        loop,
+        speedMult: safeNum(plan.speedMultiplier, 1.0, 0.15, 3.0),
+        moveSpeed: plan.moveSpeed !== undefined ? safeNum(plan.moveSpeed, 0, -4, 5) : (entry.rootSpeed || 0),
+        moveDir: plan.moveDir === -1 ? -1 : 1,
+        styleEffect: plan.styleEffect || '',
+        boneOverrides: plan.boneOverrides || null,
+        ikTargets: Array.isArray(plan.ikTargets) ? plan.ikTargets : [],
+        time: 0,
+        duration: entry.duration,
+        grabbedFlags: {}
+      };
+      return true;
+    }
+
     function getFacingVector(yawDeg) {
       return charBasis.forward.clone().applyAxisAngle(charBasis.up, THREE.MathUtils.degToRad(yawDeg)).normalize();
     }
 
-    function applyRoboticQuantize(t, dur) {
-      const stepsPerCycle = 6;
-      const stepDur = dur / stepsPerCycle;
-      const idx = Math.floor(t / stepDur);
-      const frac = (t % stepDur) / stepDur;
-      // Snappy move in first 45% of step, then crisp servo hold
-      const moved = THREE.MathUtils.smoothstep(Math.min(1, frac / 0.45), 0, 1);
-      return (idx + moved) * stepDur;
-    }
-
-    function sampleRefCycleFrame(ref, t, styleOffsets = {}, mixRef = null, mixWeight = 0, styleEffect = '', gestureOverlay = null) {
-      const dur = Math.max(0.2, ref.duration || 1.2);
-      let effT = t;
-      if (styleEffect === 'robotic') effT = applyRoboticQuantize(t, dur);
-
-      const sampleRaw = (rObj, timeVal) => {
-        const frames = rObj.frames, n = frames.length, out = { ...DEFAULT_POSE };
-        if (n === 0) return out;
-        if (n === 1) {
-          for (const k of Object.keys(JOINT_LIMITS)) if (frames[0][k] !== undefined) out[k] = frames[0][k];
-          return out;
-        }
-        const rDur = Math.max(0.2, rObj.duration || 1.2);
-        const norm = rObj.loop ? ((timeVal % rDur) / rDur) : Math.min(1, timeVal / rDur);
-        const prog = norm * (rObj.loop ? n : (n - 1)), i0 = Math.floor(prog) % n, i1 = rObj.loop ? ((i0 + 1) % n) : Math.min(n - 1, i0 + 1), frac = prog - Math.floor(prog);
-        for (const k of Object.keys(JOINT_LIMITS)) {
-          if (k === 'hipX' || k === 'hipZ' || k === 'hipYaw') continue;
-          const a = frames[i0][k] !== undefined ? frames[i0][k] : DEFAULT_POSE[k];
-          const b = frames[i1][k] !== undefined ? frames[i1][k] : DEFAULT_POSE[k];
-          out[k] = THREE.MathUtils.lerp(a, b, frac);
-        }
-        return out;
-      };
-
-      const base = sampleRaw(ref, effT);
-      if (mixRef && mixWeight > 0.01) {
-        const other = sampleRaw(mixRef, effT);
-        for (const k of Object.keys(JOINT_LIMITS)) {
-          if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw') base[k] = THREE.MathUtils.lerp(base[k], other[k], mixWeight);
-        }
-      }
-
-      // Apply style offsets
-      for (const [k, v] of Object.entries(styleOffsets || {})) {
-        if (JOINT_LIMITS[k] && typeof v === 'number') base[k] += v;
-      }
-
-      // Apply robotic mechanical styling on top of any animation
-      if (styleEffect === 'robotic') {
-        base.lElbow = Math.max(base.lElbow, 84);
-        base.rElbow = Math.max(base.rElbow, 84);
-        base.torsoPitch *= 0.25;
-        base.torsoRoll *= 0.2;
-        base.headPitch = Math.round(base.headPitch / 8) * 8;
-        base.headYaw = Math.round(base.headYaw / 10) * 10;
-      }
-
-      // Apply upper-body / limb gesture overlay (e.g. "walk with arm lifted", "run while waving")
-      if (gestureOverlay && typeof gestureOverlay === 'object') {
-        if (gestureOverlay.joints) {
-          for (const [k, v] of Object.entries(gestureOverlay.joints)) {
-            if (JOINT_LIMITS[k] && typeof v === 'number') base[k] = v;
-          }
-        }
-        if (gestureOverlay.mode === 'lift_arm') {
-          const side = gestureOverlay.side === 'left' ? 'l' : 'r';
-          base[`${side}ArmDown`] = -62;
-          base[`${side}ArmFwd`] = 25;
-          base[`${side}Elbow`] = 18;
-        } else if (gestureOverlay.mode === 'lift_both_arms') {
-          base.lArmDown = -65; base.lArmFwd = 20; base.lElbow = 16;
-          base.rArmDown = -65; base.rArmFwd = 20; base.rElbow = 16;
-        } else if (gestureOverlay.mode === 'wave') {
-          const side = gestureOverlay.side === 'left' ? 'l' : 'r';
-          base[`${side}ArmDown`] = -64;
-          base[`${side}ArmFwd`] = 24;
-          base[`${side}ArmTwist`] = -60;
-          base[`${side}Elbow`] = 82 + Math.sin(t * 7.5) * 20;
-        } else if (gestureOverlay.mode === 'point') {
-          const side = gestureOverlay.side === 'left' ? 'l' : 'r';
-          base[`${side}ArmDown`] = 10;
-          base[`${side}ArmFwd`] = 85;
-          base[`${side}Elbow`] = 8;
-        }
-      }
-      return base;
-    }
-
-    // --- Real Balance Physics (ONLY falls if hit hard, fallen from height, or extreme lean!) ---
     function checkPhysicalBalanceAndGravity(dt) {
-      if (!modelRoot || !charBasis || ragdollActive || activeDrag || isAirborne || seatedOnSurface) return;
+      if (!modelRoot || !charBasis || ragdollActive || activeDrag || isAirborne || seatedOnSurface || getUpAnim) return;
       if (balanceGraceTimer > 0) {
         balanceGraceTimer = Math.max(0, balanceGraceTimer - dt);
         leanTipTimer = 0;
         return;
       }
-      if (activeAction && activeAction.type !== 'idle') {
-        leanTipTimer = 0;
-        return;
-      }
+      if (activePlay || activeNav) { leanTipTimer = 0; return; }
 
-      // Check only EXTREME sustained lean (so normal moves, turns, poses, and walks NEVER randomly fall!)
       const totalPitch = Math.abs(currentPose.hipPitch + currentPose.torsoPitch * 0.55);
       const totalRoll = Math.abs(currentPose.hipRoll + currentPose.torsoRoll * 0.55);
       const leanMag = Math.hypot(totalPitch, totalRoll);
@@ -1643,117 +1714,92 @@
       const wp = (n) => { const v = new THREE.Vector3(); if (bones[n]) bones[n].getWorldPosition(v); return v; };
       const pHips = wp('Hips'), pSp = wp('Spine2'), pHead = wp('Head'), pLF = wp('LeftFoot'), pRF = wp('RightFoot');
       const com = pHips.clone().multiplyScalar(0.42).addScaledVector(pSp, 0.38).addScaledVector(pHead, 0.2);
-      const supportCenter = pLF.clone().add(pRF).multiplyScalar(0.5);
-      const facing = getFacingVector(currentPose.hipYaw);
-      // Include toe length in support center (+0.07m forward from ankle)
-      supportCenter.addScaledVector(facing, 0.07);
+      const supportCenter = pLF.clone().add(pRF).multiplyScalar(0.5).addScaledVector(getFacingVector(currentPose.hipYaw), 0.07);
       const horizDist = Math.hypot(com.x - supportCenter.x, com.z - supportCenter.z);
 
-      const extremeLean = (leanMag > 48 && horizDist > 0.38) || horizDist > 0.48;
-      if (extremeLean) {
+      if ((leanMag > 48 && horizDist > 0.38) || horizDist > 0.48) {
         leanTipTimer += dt;
         if (leanTipTimer > 0.28) {
           leanTipTimer = 0;
-          const dx = com.x - supportCenter.x, dz = com.z - supportCenter.z;
           addLog(`Physics: Extreme lean (${leanMag.toFixed(0)}°, CoM ${horizDist.toFixed(2)}m) -> Falling!`, 'msg-sys');
-          activateRagdoll(new THREE.Vector3(dx * 2.4, 0.2, dz * 2.4), 'Spine2');
+          activateRagdoll(new THREE.Vector3((com.x - supportCenter.x) * 2.4, 0.2, (com.z - supportCenter.z) * 2.4), 'Spine2');
         }
       } else {
         leanTipTimer = Math.max(0, leanTipTimer - dt * 2);
       }
     }
 
+    // Apply Gemini's creative joint/limb overrides ON TOP of any playing FBX!
+    function applyBoneOverridesLayer(ov, hipYawDeg) {
+      if (!ov || typeof ov !== 'object') return;
+      const rotYawMat = qAxis(charBasis.up, hipYawDeg);
+
+      if (ov.lArmDown !== undefined || ov.lArmFwd !== undefined || ov.lArmTwist !== undefined) {
+        applyUpperArm('left', safeNum(ov.lArmDown, 72, -120, 95), safeNum(ov.lArmFwd, 6, -70, 140), safeNum(ov.lArmTwist, 0, -130, 130), rotYawMat);
+      }
+      if (ov.lElbow !== undefined) applyForeArm('left', safeNum(ov.lElbow, 14, 0, 145));
+      if (ov.rArmDown !== undefined || ov.rArmFwd !== undefined || ov.rArmTwist !== undefined) {
+        applyUpperArm('right', safeNum(ov.rArmDown, 72, -120, 95), safeNum(ov.rArmFwd, 6, -70, 140), safeNum(ov.rArmTwist, 0, -130, 130), rotYawMat);
+      }
+      if (ov.rElbow !== undefined) applyForeArm('right', safeNum(ov.rElbow, 14, 0, 145));
+
+      if (ov.torsoPitch !== undefined || ov.torsoYaw !== undefined || ov.torsoRoll !== undefined) {
+        const qSp = qAxis(charBasis.forward, safeNum(ov.torsoRoll, 0, -45, 45) / 2)
+          .multiply(qAxis(charBasis.up, safeNum(ov.torsoYaw, 0, -75, 75) / 2))
+          .multiply(qAxis(charBasis.left, safeNum(ov.torsoPitch, 0, -45, 75) / 2));
+        if (bones.Spine1) bones.Spine1.quaternion.multiply(qSp);
+        if (bones.Spine2) bones.Spine2.quaternion.multiply(qSp);
+      }
+      if (ov.headPitch !== undefined || ov.headYaw !== undefined || ov.headRoll !== undefined) {
+        const qHd = qAxis(charBasis.forward, safeNum(ov.headRoll, 0, -40, 40))
+          .multiply(qAxis(charBasis.up, safeNum(ov.headYaw, 0, -75, 75)))
+          .multiply(qAxis(charBasis.left, safeNum(ov.headPitch, 0, -45, 50)));
+        if (bones.Head) bones.Head.quaternion.multiply(qHd);
+      }
+      // Fingers if specified
+      applyFingers('left', { ...DEFAULT_POSE, ...ov });
+      applyFingers('right', { ...DEFAULT_POSE, ...ov });
+    }
+
     function stepLocomotionAndActions(dt) {
       if (!charBasis || ragdollActive) return;
 
-      // Ballistic Gravity when airborne or stepping off high edge
       if (isAirborne) {
         verticalVel -= 9.81 * dt;
         targetPose.hipY += verticalVel * dt;
         currentPose.hipY = targetPose.hipY;
-        peakAirY = Math.max(peakAirY, targetPose.hipY);
         const surfY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ, true);
         if (targetPose.hipY <= surfY && verticalVel <= 0) {
           const impactSpeed = Math.abs(verticalVel);
-          targetPose.hipY = surfY;
-          isAirborne = false; verticalVel = 0;
+          targetPose.hipY = surfY; isAirborne = false; verticalVel = 0;
           if (impactSpeed > 6.6) {
-            // Fell from a high place -> real ragdoll collapse!
             addLog(`Physics: High fall impact (${impactSpeed.toFixed(1)} m/s)!`, 'msg-sys');
             activateRagdoll(new THREE.Vector3(0, -1.2, 0.4), 'Hips');
             return;
           }
           updateFootAnchorsFromPose(targetPose);
           balanceGraceTimer = 0.8;
-          easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: surfY, hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw }, 0, 0.06, 0.3);
         }
       }
 
-      // Creative Motion & Mixing Engine
-      if (activeCreativeMotion) {
-        const cm = activeCreativeMotion;
-        cm.t += dt * (cm.speedMult || 1.0);
-        // Support dynamic category mixing (e.g. talk_mix cycles through all talk animations!)
-        let refName = cm.baseRefName;
-        let mixName = cm.mixRefName || null;
-        let mixWeight = cm.mixWeight || 0;
-        if (cm.categoryPool && cm.categoryPool.length > 1) {
-          const cycleLen = 2.6;
-          const idx = Math.floor(cm.t / cycleLen) % cm.categoryPool.length;
-          const nextIdx = (idx + 1) % cm.categoryPool.length;
-          refName = cm.categoryPool[idx];
-          mixName = cm.categoryPool[nextIdx];
-          const phase = (cm.t % cycleLen) / cycleLen;
-          mixWeight = phase > 0.7 ? THREE.MathUtils.smoothstep((phase - 0.7) / 0.3, 0, 1) : 0;
-        }
-        const ref = MIXAMO_LIBRARY.get(refName) || MIXAMO_LIBRARY.get('walk');
-        const mixRef = mixName ? MIXAMO_LIBRARY.get(mixName) : null;
-        const sampled = sampleRefCycleFrame(ref, cm.t, cm.styleOffsets || {}, mixRef, mixWeight, cm.styleEffect || '', cm.gestureOverlay || null);
-
-        const baseStride = ref.strideMeters || 0, dir = cm.moveDir || 1;
-        if (baseStride > 0 && cm.moveInWorld !== false) {
-          const facing = getFacingVector(targetPose.hipYaw);
-          const worldVel = baseStride * (cm.speedMult || 1.0);
-          targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + facing.x * dir * worldVel * dt, -9.6, 9.6);
-          targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + facing.z * dir * worldVel * dt, -9.6, 9.6);
-          sampled.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) + (sampled.hipY || 0);
-        }
-        for (const k of Object.keys(JOINT_LIMITS)) {
-          if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw') targetPose[k] = sampled[k];
-        }
-        targetPose.oscillations = cm.oscillations || [];
-        return;
-      }
-
-      if (!activeAction) return;
-
-      // Multi-stage physical Get Up sequence
-      if (activeAction.type === 'get_up') {
-        activeAction.t += dt;
-        const t = activeAction.t, surfY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
+      if (getUpAnim) {
+        getUpAnim.t += dt;
+        const t = getUpAnim.t, surfY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
         if (t < 0.45) {
-          // Tuck knees & bring hands to chest
-          targetPose.hipPitch = THREE.MathUtils.lerp(activeAction.startPitch, 42, t / 0.45);
-          targetPose.hipRoll = THREE.MathUtils.lerp(activeAction.startRoll, 0, t / 0.45);
+          targetPose.hipPitch = THREE.MathUtils.lerp(getUpAnim.startPitch, 42, t / 0.45);
+          targetPose.hipRoll = THREE.MathUtils.lerp(getUpAnim.startRoll, 0, t / 0.45);
           targetPose.hipY = surfY - 0.62;
-          targetPose.lThighFwd = 82; targetPose.rThighFwd = 82;
-          targetPose.lKnee = 115; targetPose.rKnee = 115;
-          targetPose.lArmDown = 55; targetPose.rArmDown = 55;
-          targetPose.lArmFwd = 68; targetPose.rArmFwd = 68;
-          targetPose.lElbow = 65; targetPose.rElbow = 65;
-          targetPose.torsoPitch = 34;
+          targetPose.lThighFwd = 82; targetPose.rThighFwd = 82; targetPose.lKnee = 115; targetPose.rKnee = 115;
+          targetPose.lArmDown = 55; targetPose.rArmDown = 55; targetPose.lArmFwd = 68; targetPose.rArmFwd = 68;
+          targetPose.lElbow = 65; targetPose.rElbow = 65; targetPose.torsoPitch = 34;
         } else if (t < 0.95) {
-          // Push into deep crouch
           const p = (t - 0.45) / 0.5;
           targetPose.hipPitch = THREE.MathUtils.lerp(42, 12, p);
           targetPose.hipY = THREE.MathUtils.lerp(surfY - 0.62, surfY - 0.34, p);
           targetPose.lThighFwd = THREE.MathUtils.lerp(82, 54, p); targetPose.rThighFwd = THREE.MathUtils.lerp(82, 54, p);
           targetPose.lKnee = THREE.MathUtils.lerp(115, 78, p); targetPose.rKnee = THREE.MathUtils.lerp(115, 78, p);
           targetPose.torsoPitch = THREE.MathUtils.lerp(34, 18, p);
-          targetPose.lArmDown = 68; targetPose.rArmDown = 68;
-          targetPose.lArmFwd = 35; targetPose.rArmFwd = 35;
         } else if (t < 1.45) {
-          // Rise smoothly to standing
           const p = THREE.MathUtils.smoothstep((t - 0.95) / 0.5, 0, 1);
           targetPose.hipPitch = THREE.MathUtils.lerp(12, 0, p);
           targetPose.hipY = THREE.MathUtils.lerp(surfY - 0.34, surfY, p);
@@ -1763,8 +1809,7 @@
           targetPose.lArmDown = 72; targetPose.rArmDown = 72; targetPose.lArmFwd = 6; targetPose.rArmFwd = 6;
           targetPose.lElbow = 15; targetPose.rElbow = 15;
         } else {
-          activeAction = null;
-          balanceGraceTimer = 1.2;
+          getUpAnim = null; balanceGraceTimer = 1.2;
           updateFootAnchorsFromPose(targetPose);
           pelvisIndependent = true; updatePelvisBtn();
           statusBadge.textContent = 'Standing upright — Ready!';
@@ -1772,357 +1817,277 @@
         return;
       }
 
-      // Situational IK Handshake Action (Close / Step Forward + Extend Arm / Walk Over)
-      if (activeAction.type === 'shake_hand') {
-        const targetPos = userHandMesh.position.clone();
-        const dx = targetPos.x - targetPose.hipX, dz = targetPos.z - targetPose.hipZ;
-        const horizDist = Math.hypot(dx, dz);
+      // Generic Navigation toward any object/point while playing AI-chosen walk FBX
+      if (activeNav) {
+        const liveTarget = activeNav.targetName ? resolveNamedTargetPos(activeNav.targetName) : null;
+        const tx = liveTarget ? liveTarget.x : activeNav.targetX;
+        const tz = liveTarget ? liveTarget.z : activeNav.targetZ;
+        const dx = tx - targetPose.hipX, dz = tz - targetPose.hipZ, dist = Math.hypot(dx, dz);
         const desiredYaw = THREE.MathUtils.radToDeg(Math.atan2(dx, dz));
         let diffYaw = ((desiredYaw - targetPose.hipYaw + 540) % 360) - 180;
-        targetPose.hipYaw += THREE.MathUtils.clamp(diffYaw, -190 * dt, 190 * dt);
+        targetPose.hipYaw += THREE.MathUtils.clamp(diffYaw, -195 * dt, 195 * dt);
+        currentPose.hipYaw = targetPose.hipYaw;
 
-        if (activeAction.phase === 'approach') {
-          if (horizDist > 1.28) {
-            // Very far -> walk toward user first
-            const facing = getFacingVector(targetPose.hipYaw);
-            targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + facing.x * 1.35 * dt, -9.6, 9.6);
-            targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + facing.z * 1.35 * dt, -9.6, 9.6);
-            targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
-            const walkSample = sampleRefCycleFrame(MIXAMO_LIBRARY.get(findBestAnimByKeywords(['walk'], 'walk')), animClock, {});
-            for (const k of Object.keys(JOINT_LIMITS)) if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw' && k !== 'hipY') targetPose[k] = walkSample[k];
-            targetPose.hipY += (walkSample.hipY || 0);
-            // Anticipate raising right hand as we get within 1.8m!
-            if (horizDist < 1.8) {
-              activeRightHandIK = { targetPos: targetPos.clone(), shakeOffsetY: 0 };
-            }
-            return;
+        if (dist > activeNav.stopDist) {
+          const facing = getFacingVector(targetPose.hipYaw);
+          const spd = activeNav.moveSpeed || 1.3;
+          targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + facing.x * spd * dt, -9.6, 9.6);
+          targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + facing.z * spd * dt, -9.6, 9.6);
+          targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
+          currentPose.hipX = targetPose.hipX; currentPose.hipZ = targetPose.hipZ; currentPose.hipY = targetPose.hipY;
+        } else {
+          const onArrive = activeNav.onArrivePlan;
+          activeNav = null;
+          if (onArrive) {
+            executeGeminiPlan(onArrive);
+          } else {
+            stopMixerClips();
+            activePlay = null;
+            updateFootAnchorsFromPose(targetPose);
+            pelvisIndependent = true; updatePelvisBtn();
           }
-          // Transition to step-forward / handshake execute
-          activeAction.phase = 'execute';
-          activeAction.execTime = 0;
-          activeAction.needStepForward = horizDist > 0.78;
-          activeAction.startX = targetPose.hipX;
-          activeAction.startZ = targetPose.hipZ;
           return;
         }
+      }
 
-        // Execute handshake (with step-forward & arm extension IK if slightly far!)
-        activeAction.execTime += dt;
-        const t = activeAction.execTime;
-        const hsClip = MIXAMO_LIBRARY.get(findBestAnimByKeywords(['handshake', 'hand shake', 'shake'], 'handshake'));
-        const hsSample = sampleRefCycleFrame(hsClip, t, {});
-        for (const k of Object.keys(JOINT_LIMITS)) if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw') targetPose[k] = hsSample[k];
+      if (activePlay) {
+        const ap = activePlay;
+        const stepDt = dt * ap.speedMult;
+        ap.time += stepDt;
 
-        if (activeAction.needStepForward && t < 0.45) {
-          const stepFrac = THREE.MathUtils.smoothstep(t / 0.45, 0, 1);
-          const dir = new THREE.Vector3(dx, 0, dz).normalize();
-          const stepDist = Math.min(0.42, Math.max(0, horizDist - 0.72));
-          targetPose.hipX = activeAction.startX + dir.x * stepDist * stepFrac;
-          targetPose.hipZ = activeAction.startZ + dir.z * stepDist * stepFrac;
-          targetPose.lThighFwd = 22 * stepFrac; targetPose.lKnee = 24 * stepFrac;
-          targetPose.rThighFwd = -14 * stepFrac; targetPose.rKnee = 16 * stepFrac;
+        // Sequence cycling (e.g. mixing multiple talking FBX clips!)
+        if (ap.sequence && ap.sequence.length > 1) {
+          ap.seqTimer += stepDt;
+          if (ap.seqTimer >= Math.max(1.2, ap.duration)) {
+            ap.seqTimer = 0;
+            ap.seqIdx = (ap.seqIdx + 1) % ap.sequence.length;
+            const nextKey = ap.sequence[ap.seqIdx];
+            const nextEntry = ASSET_LIBRARY.get(nextKey);
+            if (nextEntry) {
+              ap.assetKey = nextKey;
+              ap.duration = nextEntry.duration;
+              activateMixerClip(nextEntry, ap.loop, 0.35);
+            }
+          }
         }
-        // Lean slightly toward user hand if still stretching
-        const remainingDist = Math.hypot(targetPos.x - targetPose.hipX, targetPos.z - targetPose.hipZ);
-        if (remainingDist > 0.68) {
-          targetPose.torsoPitch = THREE.MathUtils.clamp((remainingDist - 0.62) * 38, 6, 28);
-          targetPose.lThighFwd = 20; targetPose.lKnee = 22;
-        }
-        // Apply exact 2-bone World Right-Arm IK to reach user's hand + gentle handshake wave!
-        const shakeWave = t > 0.3 ? Math.sin((t - 0.3) * 11) * 0.045 : 0;
-        activeRightHandIK = { targetPos: targetPos.clone(), shakeOffsetY: shakeWave };
 
-        if (t > 2.6) {
-          activeAction = null;
-          activeRightHandIK = null;
+        if (ap.moveSpeed && !activeNav) {
+          const facing = getFacingVector(targetPose.hipYaw);
+          targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + facing.x * ap.moveDir * ap.moveSpeed * dt, -9.6, 9.6);
+          targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + facing.z * ap.moveDir * ap.moveSpeed * dt, -9.6, 9.6);
+          targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
+          currentPose.hipX = targetPose.hipX; currentPose.hipZ = targetPose.hipZ; currentPose.hipY = targetPose.hipY;
+        }
+
+        if (!ap.loop && ap.time >= ap.duration + 0.08) {
+          activePlay = null;
+          stopMixerClips();
           updateFootAnchorsFromPose(targetPose);
           pelvisIndependent = true; updatePelvisBtn();
           easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
         }
-        return;
-      }
-
-      if (activeAction.type === 'goto_point' || activeAction.type === 'goto_kick' || activeAction.type === 'goto_pickup' || activeAction.type === 'goto_sit_cube') {
-        const tx = activeAction.targetBody ? activeAction.targetBody.position.x : activeAction.x;
-        const tz = activeAction.targetBody ? activeAction.targetBody.position.z : activeAction.z;
-        const dx = tx - targetPose.hipX, dz = tz - targetPose.hipZ, dist = Math.hypot(dx, dz);
-
-        if (dist > 0.08 && activeAction.phase === 'approach') {
-          const desiredYaw = THREE.MathUtils.radToDeg(Math.atan2(dx, dz));
-          let diffYaw = ((desiredYaw - targetPose.hipYaw + 540) % 360) - 180;
-          targetPose.hipYaw += THREE.MathUtils.clamp(diffYaw, -170 * dt, 170 * dt);
-        }
-
-        const stopDist = activeAction.type === 'goto_kick' ? 0.52 : (activeAction.type === 'goto_pickup' ? 0.62 : (activeAction.type === 'goto_sit_cube' ? 0.56 : 0.22));
-        if (activeAction.phase === 'approach') {
-          if (dist > stopDist) {
-            targetPose.headYaw = THREE.MathUtils.clamp((((THREE.MathUtils.radToDeg(Math.atan2(dx, dz)) - targetPose.hipYaw + 540) % 360) - 180) * 0.4, -35, 35);
-            const facing = getFacingVector(targetPose.hipYaw), spd = activeAction.speed || 1.35;
-            targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + facing.x * spd * dt, -9.6, 9.6);
-            targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + facing.z * spd * dt, -9.6, 9.6);
-            targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
-
-            const walkSample = sampleRefCycleFrame(MIXAMO_LIBRARY.get('walk'), animClock * (spd / 1.25), {});
-            for (const k of Object.keys(JOINT_LIMITS)) {
-              if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw' && k !== 'hipY' && k !== 'headYaw') targetPose[k] = walkSample[k];
-            }
-            targetPose.hipY += (walkSample.hipY || 0);
-          } else {
-            targetPose.headYaw = 0; activeAction.phase = 'execute'; activeAction.execTime = 0;
-          }
-        } else if (activeAction.phase === 'execute') {
-          activeAction.execTime += dt;
-          if (activeAction.type === 'goto_point') {
-            updateFootAnchorsFromPose(targetPose);
-            if (activeAction.onArrive) { const fn = activeAction.onArrive; activeAction = null; fn(); }
-            else { easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw }); activeAction = null; }
-          } else if (activeAction.type === 'goto_sit_cube') {
-            const toCubeYaw = THREE.MathUtils.radToDeg(Math.atan2(cubeBody.position.x - targetPose.hipX, cubeBody.position.z - targetPose.hipZ));
-            const sitFacingYaw = ((toCubeYaw + 180 + 180) % 360) - 180;
-            let dy = ((sitFacingYaw - targetPose.hipYaw + 540) % 360) - 180;
-            targetPose.hipYaw += THREE.MathUtils.clamp(dy, -240 * dt, 240 * dt);
-
-            if (activeAction.execTime < 0.75) {
-              targetPose.lKnee = 30; targetPose.rKnee = 30; targetPose.torsoPitch = 12;
-            } else {
-              seatedOnSurface = true;
-              pelvisIndependent = false; updatePelvisBtn();
-              const cubeTopY = cubeBody.position.y + CUBE_HALF;
-              targetPose.hipX = THREE.MathUtils.lerp(targetPose.hipX, cubeBody.position.x, 5 * dt);
-              targetPose.hipZ = THREE.MathUtils.lerp(targetPose.hipZ, cubeBody.position.z, 5 * dt);
-              targetPose.hipY = cubeTopY - 0.88;
-              targetPose.lThighFwd = 88; targetPose.rThighFwd = 88;
-              targetPose.lKnee = 88; targetPose.rKnee = 88;
-              targetPose.torsoPitch = 6;
-              targetPose.lArmDown = 68; targetPose.rArmDown = 68;
-              targetPose.lArmFwd = 28; targetPose.rArmFwd = 28;
-              targetPose.lElbow = 52; targetPose.rElbow = 52;
-              if (activeAction.execTime > 1.5) {
-                activeAction = null;
-                statusBadge.textContent = 'Sitting physically on the Blue Cube!';
-              }
-            }
-          } else if (activeAction.type === 'goto_kick') {
-            if (activeAction.execTime < 0.28) { targetPose.rThighFwd = -35; targetPose.rKnee = 68; targetPose.torsoPitch = 10; }
-            else if (activeAction.execTime < 0.58) {
-              targetPose.rThighFwd = 86; targetPose.rKnee = 10; targetPose.torsoPitch = -12;
-              if (!activeAction.kicked) {
-                activeAction.kicked = true;
-                const kf = getFacingVector(targetPose.hipYaw);
-                activeAction.targetBody.applyImpulse(new CANNON.Vec3(kf.x * 8.0, 4.4, kf.z * 8.0));
-              }
-            } else {
-              updateFootAnchorsFromPose(targetPose);
-              easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
-              activeAction = null;
-            }
-          } else if (activeAction.type === 'goto_pickup') {
-            pelvisIndependent = false; updatePelvisBtn();
-            if (activeAction.execTime < 0.55) {
-              targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) - 0.38;
-              targetPose.lThighFwd = 62; targetPose.lKnee = 80; targetPose.rThighFwd = 62; targetPose.rKnee = 80;
-              targetPose.torsoPitch = 38; targetPose.rArmDown = 55; targetPose.rArmFwd = 75; targetPose.rElbow = 25;
-              targetPose.rThumbCurl = 8; targetPose.rIndexCurl = 8; targetPose.rMiddleCurl = 8;
-            } else if (activeAction.execTime < 1.05) {
-              if (!heldProp) {
-                const body = activeAction.targetBody;
-                heldProp = { body, hand: 'RightHand', origMass: body.mass, radius: body === ballBody ? BALL_RADIUS : CUBE_HALF };
-                body.collisionFilterMask = GRP_WORLD | GRP_PROP;
-                applyHandPreset('fist', targetPose);
-              }
-              targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
-              targetPose.lThighFwd = 0; targetPose.lKnee = 0; targetPose.rThighFwd = 0; targetPose.rKnee = 0;
-              targetPose.torsoPitch = 0; targetPose.rArmDown = 58; targetPose.rArmFwd = 72; targetPose.rElbow = 72;
-            } else {
-              activeAction = null; updateFootAnchorsFromPose(targetPose); pelvisIndependent = true; updatePelvisBtn();
-            }
-          }
-        }
-        return;
-      }
-
-      if (activeAction.type === 'climb_ladder') {
-        activeAction.t = (activeAction.t || 0) + dt;
-        const samp = sampleRefCycleFrame(MIXAMO_LIBRARY.get('climb'), activeAction.t, {});
-        for (const k of Object.keys(JOINT_LIMITS)) if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw' && k !== 'hipY') targetPose[k] = samp[k];
-        targetPose.hipY = Math.min(2.1, activeAction.t * 0.45);
-        if (targetPose.hipY >= 2.08) {
-          activeAction = null; updateFootAnchorsFromPose(targetPose);
-          easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: 2.1, hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
-        }
-        return;
-      }
-
-      if (activeAction.type === 'jump_fence') {
-        activeAction.t = (activeAction.t || 0) + dt;
-        const t = activeAction.t, dir = getFacingVector(targetPose.hipYaw);
-        if (t < 0.3) {
-          targetPose.hipY = -0.24; targetPose.lThighFwd = 45; targetPose.rThighFwd = 45; targetPose.lKnee = 65; targetPose.rKnee = 65; targetPose.torsoPitch = 22;
-        } else if (t < 1.15) {
-          const p = (t - 0.3) / 0.85;
-          targetPose.hipY = Math.sin(p * Math.PI) * 1.15;
-          targetPose.hipX += dir.x * 2.1 * dt; targetPose.hipZ += dir.z * 2.1 * dt;
-          targetPose.lThighFwd = 55; targetPose.rThighFwd = 65; targetPose.lKnee = 85; targetPose.rKnee = 95;
-          targetPose.lArmDown = -75; targetPose.rArmDown = -75; targetPose.torsoPitch = 8;
-        } else {
-          activeAction = null; updateFootAnchorsFromPose(targetPose);
-          easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: 0, hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
-        }
       }
     }
 
-    // --- Render Pose (with Idle Camera Head-Follow + Fixed Foot Lock + World Arm IK) ---
+    // --- Render Pose ---
     function renderPose(dt) {
       if (!modelRoot || !charBasis) return;
       animClock += dt;
 
       if (ragdollActive) {
-        syncPoseFromRagdoll(dt);
+        syncPoseFromRagdoll();
       } else {
         stepLocomotionAndActions(dt);
+      }
 
-        if (activeDrag && activeDrag.id !== 'UserHand') {
-          Object.assign(currentPose, targetPose);
-        } else if (transitionState.active) {
-          transitionState.elapsed += dt;
-          const tPrep = transitionState.prepDur, tBlend = transitionState.blendDur;
-          if (transitionState.elapsed < tPrep) {
-            const p = THREE.MathUtils.smoothstep(transitionState.elapsed / tPrep, 0, 1);
-            for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) currentPose[k] = THREE.MathUtils.clamp(transitionState.startPose[k] ?? DEFAULT_POSE[k], min, max);
-            currentPose.headYaw = THREE.MathUtils.lerp(transitionState.startPose.headYaw, transitionState.glanceYaw, p);
-            currentPose.headPitch = THREE.MathUtils.lerp(transitionState.startPose.headPitch, transitionState.glancePitch, p);
-          } else {
-            const bProg = Math.min(1, (transitionState.elapsed - tPrep) / tBlend), s = THREE.MathUtils.smoothstep(bProg, 0, 1);
+      const playingClip = Boolean(animMixer && currentMixerAction && !ragdollActive && !activeDrag);
+
+      if (playingClip) {
+        // 1) Update Three.js AnimationMixer (with optional Robotic time-quantize!)
+        if (activePlay?.styleEffect === 'robotic') {
+          const dur = Math.max(0.2, activePlay.duration);
+          const stepDur = dur / 6;
+          const idx = Math.floor(activePlay.time / stepDur);
+          const frac = (activePlay.time % stepDur) / stepDur;
+          const qTime = (idx + THREE.MathUtils.smoothstep(Math.min(1, frac / 0.42), 0, 1)) * stepDur;
+          animMixer.setTime(qTime);
+        } else {
+          const mult = activePlay ? activePlay.speedMult : 1.0;
+          animMixer.update(dt * mult);
+        }
+
+        // Apply vertical hip bounce from FBX clip
+        const curKey = activePlay ? activePlay.assetKey : activeIdleKey;
+        const entry = curKey ? ASSET_LIBRARY.get(curKey) : null;
+        let fbxHipY = 0;
+        if (entry?.hipYCurve?.length) {
+          const prog = ((currentMixerAction.time % entry.duration) / entry.duration) * (entry.hipYCurve.length - 1);
+          const i0 = Math.floor(prog), i1 = Math.min(entry.hipYCurve.length - 1, i0 + 1);
+          fbxHipY = THREE.MathUtils.lerp(entry.hipYCurve[i0], entry.hipYCurve[i1], prog - i0);
+        }
+        modelRoot.position.set(baseRootPos.x + currentPose.hipX, baseRootPos.y + currentPose.hipY + fbxHipY, baseRootPos.z + currentPose.hipZ);
+
+        // Rotate Hips cleanly toward character's current hipYaw
+        if (bones.Hips && restData.Hips) {
+          const qYawWorld = qAxis(charBasis.up, currentPose.hipYaw);
+          const qYawLocal = restData.Hips.invParentWorldQuat.clone().multiply(qYawWorld).multiply(restData.Hips.parentWorldQuat);
+          bones.Hips.quaternion.premultiply(qYawLocal);
+        }
+
+        // 2) Robotic style mechanical tweaks
+        if (activePlay?.styleEffect === 'robotic') {
+          const rotYawMat = qAxis(charBasis.up, currentPose.hipYaw);
+          if (bones.LeftForeArm) applyForeArm('left', 86);
+          if (bones.RightForeArm) applyForeArm('right', 86);
+        }
+
+        // 3) Gemini Creative Bone/Limb Overrides ON TOP of FBX (e.g., "walk with one arm lifted")
+        if (activePlay?.boneOverrides) {
+          applyBoneOverridesLayer(activePlay.boneOverrides, currentPose.hipYaw);
+        }
+
+        // 4) Idle Camera Head-Follow (when playing idle FBX)
+        if (!activePlay && !activeNav) {
+          applyCameraHeadFollow(dt);
+        }
+
+        // 5) Smart IK Touches ON TOP of FBX (e.g., pickup.fbx hand reaching object, hand_shake.fbx reaching user hand!)
+        if (activePlay?.ikTargets?.length) {
+          const normT = Math.min(1, activePlay.time / Math.max(0.1, activePlay.duration));
+          for (let idx = 0; idx < activePlay.ikTargets.length; idx++) {
+            const ik = activePlay.ikTargets[idx];
+            const from = ik.activeFrom ?? 0.0, to = ik.activeTo ?? 1.0;
+            const targetPos = resolveNamedTargetPos(ik.target);
+            if (!targetPos) continue;
+
+            // Optional grab prop at exact contact progress
+            if (ik.grabAt !== undefined && normT >= ik.grabAt && !activePlay.grabbedFlags[idx]) {
+              activePlay.grabbedFlags[idx] = true;
+              const tName = String(ik.target || '').toLowerCase();
+              const propBody = tName.includes('ball') ? ballBody : (tName.includes('cube') ? cubeBody : null);
+              if (propBody) {
+                heldProp = { body: propBody, hand: ik.limb === 'leftArm' ? 'LeftHand' : 'RightHand', origMass: propBody.mass, radius: propBody === ballBody ? BALL_RADIUS : CUBE_HALF };
+                propBody.collisionFilterMask = GRP_WORLD | GRP_PROP;
+              }
+            }
+
+            if (normT >= from && normT <= to) {
+              const fadeIn = THREE.MathUtils.smoothstep(Math.min(1, (normT - from) / 0.14), 0, 1);
+              const fadeOut = to < 0.99 ? THREE.MathUtils.smoothstep(Math.min(1, (to - normT) / 0.14), 0, 1) : 1;
+              const weight = safeNum(ik.blend, 0.92, 0, 1) * fadeIn * fadeOut;
+              applyArmWorldIK(ik.limb === 'leftArm' ? 'left' : 'right', targetPos, weight);
+            }
+          }
+        }
+        modelRoot.updateMatrixWorld(true);
+      } else {
+        // Fallback / Manual Pose / Ragdoll / Get-Up Rendering
+        if (!ragdollActive) {
+          if (activeDrag && activeDrag.id !== 'UserHand') {
+            Object.assign(currentPose, targetPose);
+          } else if (transitionState.active) {
+            transitionState.elapsed += dt;
+            const bProg = Math.min(1, transitionState.elapsed / transitionState.blendDur);
+            const s = THREE.MathUtils.smoothstep(bProg, 0, 1);
             for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) {
               currentPose[k] = THREE.MathUtils.lerp(safeNum(transitionState.startPose[k], DEFAULT_POSE[k], min, max), safeNum(targetPose[k], DEFAULT_POSE[k], min, max), s);
             }
             if (bProg >= 1) transitionState.active = false;
-          }
-        } else {
-          const alpha = 1 - Math.exp(-10.5 * dt);
-          for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) {
-            currentPose[k] = THREE.MathUtils.lerp(safeNum(currentPose[k], DEFAULT_POSE[k], min, max), safeNum(targetPose[k], DEFAULT_POSE[k], min, max), alpha);
-          }
-        }
-      }
-
-      const frame = { ...currentPose };
-
-      // Built-in Idle Mode: Mix across available Idle clips + Head follows Camera!
-      const isIdle = !ragdollActive && !activeCreativeMotion && !activeAction && !seatedOnSurface && !activeDrag && targetPose.animMode === 'idle';
-      if (isIdle) {
-        idleMixClock += dt;
-        const idlePool = getAnimsByCategory('idle');
-        if (idlePool.length > 0) {
-          const cycleDur = 4.2;
-          const idx = Math.floor(idleMixClock / cycleDur) % idlePool.length;
-          const nextIdx = (idx + 1) % idlePool.length;
-          const phase = (idleMixClock % cycleDur) / cycleDur;
-          const blendW = phase > 0.75 ? THREE.MathUtils.smoothstep((phase - 0.75) / 0.25, 0, 1) : 0;
-          const idleSample = sampleRefCycleFrame(MIXAMO_LIBRARY.get(idlePool[idx]), idleMixClock, {}, MIXAMO_LIBRARY.get(idlePool[nextIdx]), blendW);
-          // Blend subtle idle chest/arm motion smoothly
-          for (const k of ['lArmDown', 'rArmDown', 'lArmFwd', 'rArmFwd', 'lElbow', 'rElbow', 'torsoRoll', 'torsoYaw', 'lShoulderUp', 'rShoulderUp']) {
-            frame[k] = THREE.MathUtils.lerp(frame[k], idleSample[k], 0.55);
+          } else {
+            const alpha = 1 - Math.exp(-10.5 * dt);
+            for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) {
+              currentPose[k] = THREE.MathUtils.lerp(safeNum(currentPose[k], DEFAULT_POSE[k], min, max), safeNum(targetPose[k], DEFAULT_POSE[k], min, max), alpha);
+            }
           }
         }
 
-        // Camera Head Tracking!
-        if (bones.Head) {
-          const headPos = new THREE.Vector3();
-          bones.Head.getWorldPosition(headPos);
-          const toCam = camera.position.clone().sub(headPos);
-          if (toCam.lengthSq() > 0.04) {
-            toCam.normalize();
-            const facing = getFacingVector(frame.hipYaw + frame.torsoYaw);
-            const leftDir = new THREE.Vector3().crossVectors(charBasis.up, facing).normalize();
-            const fwdDot = toCam.dot(facing);
-            const leftDot = toCam.dot(leftDir);
-            const upDot = toCam.dot(charBasis.up);
-            let desiredYaw = THREE.MathUtils.radToDeg(Math.atan2(leftDot, fwdDot));
-            // Keep within natural human neck comfort range; if behind, glance slightly
-            if (fwdDot < -0.2) desiredYaw = THREE.MathUtils.clamp(desiredYaw, -55, 55) * 0.4;
-            else desiredYaw = THREE.MathUtils.clamp(desiredYaw, -62, 62);
-            const desiredPitch = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-upDot, -0.7, 0.7))), -32, 32);
-            targetPose.headYaw = THREE.MathUtils.lerp(targetPose.headYaw, desiredYaw, 1 - Math.exp(-5.5 * dt));
-            targetPose.headPitch = THREE.MathUtils.lerp(targetPose.headPitch, desiredPitch, 1 - Math.exp(-5.5 * dt));
-            frame.headYaw = targetPose.headYaw;
-            frame.headPitch = targetPose.headPitch;
+        const frame = { ...currentPose };
+        const isIdleMode = !ragdollActive && !activePlay && !activeNav && !getUpAnim && !seatedOnSurface && !activeDrag && targetPose.animMode === 'idle';
+        if (isIdleMode) {
+          // If an idle FBX asset exists in GitHub assets, start playing & mixing it!
+          const idlePool = getIdleAssetKeys();
+          if (idlePool.length > 0 && !currentMixerAction) {
+            activeIdleKey = idlePool[0];
+            activateMixerClip(ASSET_LIBRARY.get(activeIdleKey), true, 0.3);
+          } else {
+            const breath = Math.sin(animClock * 1.8) * 1.2;
+            frame.lArmDown += breath; frame.rArmDown += breath;
+            applyCameraHeadFollow(dt, frame);
           }
         }
-      }
 
-      for (const osc of targetPose.oscillations || []) if (JOINT_LIMITS[osc.joint]) frame[osc.joint] += Math.sin(animClock * osc.freq + osc.phase) * osc.amp;
-      for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) frame[k] = safeNum(frame[k], DEFAULT_POSE[k], min, max);
+        const qHip = qAxis(charBasis.up, frame.hipYaw).multiply(qAxis(charBasis.left, frame.hipPitch)).multiply(qAxis(charBasis.forward, frame.hipRoll));
+        applyWorldDelta('Hips', qHip);
 
-      const qHip = qAxis(charBasis.up, frame.hipYaw).multiply(qAxis(charBasis.left, frame.hipPitch)).multiply(qAxis(charBasis.forward, frame.hipRoll));
-      applyWorldDelta('Hips', qHip);
+        const qSpine = qAxis(charBasis.forward, frame.torsoRoll / 3).multiply(qAxis(charBasis.up, frame.torsoYaw / 3)).multiply(qAxis(charBasis.left, frame.torsoPitch / 3));
+        applyWorldDelta('Spine', qSpine); applyWorldDelta('Spine1', qSpine); applyWorldDelta('Spine2', qSpine);
+        applyWorldDelta('Head', qAxis(charBasis.forward, frame.headRoll).multiply(qAxis(charBasis.up, frame.headYaw)).multiply(qAxis(charBasis.left, frame.headPitch)));
 
-      const qSpine = qAxis(charBasis.forward, frame.torsoRoll / 3).multiply(qAxis(charBasis.up, frame.torsoYaw / 3)).multiply(qAxis(charBasis.left, frame.torsoPitch / 3));
-      applyWorldDelta('Spine', qSpine); applyWorldDelta('Spine1', qSpine); applyWorldDelta('Spine2', qSpine);
-      applyWorldDelta('Head', qAxis(charBasis.forward, frame.headRoll).multiply(qAxis(charBasis.up, frame.headYaw)).multiply(qAxis(charBasis.left, frame.headPitch)));
+        applyWorldDelta('LeftShoulder', qAxis(charBasis.forward, frame.lShoulderUp));
+        applyWorldDelta('RightShoulder', qAxis(charBasis.forward, -frame.rShoulderUp));
+        applyUpperArm('left', frame.lArmDown, frame.lArmFwd, frame.lArmTwist);
+        applyForeArm('left', frame.lElbow);
+        applyWorldDelta('LeftHand', qAxis(charBasis.up, -frame.lWristPitch));
+        applyFingers('left', frame);
 
-      applyWorldDelta('LeftShoulder', qAxis(charBasis.forward, frame.lShoulderUp));
-      applyWorldDelta('RightShoulder', qAxis(charBasis.forward, -frame.rShoulderUp));
-      applyUpperArm('left', frame.lArmDown, frame.lArmFwd, frame.lArmTwist);
-      applyForeArm('left', frame.lElbow);
-      applyWorldDelta('LeftHand', qAxis(charBasis.up, -frame.lWristPitch));
-      applyFingers('left', frame);
+        applyUpperArm('right', frame.rArmDown, frame.rArmFwd, frame.rArmTwist);
+        applyForeArm('right', frame.rElbow);
+        applyWorldDelta('RightHand', qAxis(charBasis.up, frame.rWristPitch));
+        applyFingers('right', frame);
 
-      applyUpperArm('right', frame.rArmDown, frame.rArmFwd, frame.rArmTwist);
-      applyForeArm('right', frame.rElbow);
-      applyWorldDelta('RightHand', qAxis(charBasis.up, frame.rWristPitch));
-      applyFingers('right', frame);
+        const legsMoving = Math.abs(frame.lThighFwd) > 4 || Math.abs(frame.rThighFwd) > 4 || frame.hipY > 0.08 || Math.abs(frame.hipPitch) > 35 || Math.abs(frame.hipRoll) > 35;
+        const shouldLockLegs = pelvisIndependent && !ragdollActive && !getUpAnim && !seatedOnSurface && !legsMoving && !isAirborne;
+        if (shouldLockLegs && !idleLockState) updateFootAnchorsFromPose(frame);
+        idleLockState = shouldLockLegs;
 
-      // Fixed Pelvis-Independent Foot Locking!
-      const legsMoving = Math.abs(frame.lThighFwd) > 4 || Math.abs(frame.rThighFwd) > 4 || frame.hipY > 0.08 || Math.abs(frame.hipPitch) > 35 || Math.abs(frame.hipRoll) > 35;
-      const shouldLockLegs = pelvisIndependent && !ragdollActive && !activeCreativeMotion && !activeAction && !seatedOnSurface && !legsMoving && !isAirborne;
+        const qHipComp = shouldLockLegs ? qHip.clone().invert() : null;
+        const facingVec = getFacingVector(frame.hipYaw);
+        const rotatedLeft = new THREE.Vector3().crossVectors(charBasis.up, facingVec).normalize();
 
-      if (shouldLockLegs && !idleLockState) updateFootAnchorsFromPose(frame);
-      idleLockState = shouldLockLegs;
+        applyUpperLeg('left', frame.lThighFwd, frame.lThighOut, qHipComp, shouldLockLegs ? rotatedLeft : null);
+        applyKnee('left', frame.lKnee);
+        applyUpperLeg('right', frame.rThighFwd, frame.rThighOut, qHipComp, shouldLockLegs ? rotatedLeft : null);
+        applyKnee('right', frame.rKnee);
 
-      const qHipComp = shouldLockLegs ? qHip.clone().invert() : null;
-      const facingVec = getFacingVector(frame.hipYaw);
-      const rotatedLeft = new THREE.Vector3().crossVectors(charBasis.up, facingVec).normalize();
-
-      applyUpperLeg('left', frame.lThighFwd, frame.lThighOut, qHipComp, shouldLockLegs ? rotatedLeft : null);
-      applyKnee('left', frame.lKnee);
-      applyUpperLeg('right', frame.rThighFwd, frame.rThighOut, qHipComp, shouldLockLegs ? rotatedLeft : null);
-      applyKnee('right', frame.rKnee);
-
-      modelRoot.position.set(baseRootPos.x + frame.hipX, baseRootPos.y + frame.hipY, baseRootPos.z + frame.hipZ);
-      modelRoot.updateMatrixWorld(true);
-
-      if (shouldLockLegs && bones.LeftUpLeg && bones.RightUpLeg) {
-        const solveStandFoot = (isLeft, anchorPos) => {
-          const hipJ = new THREE.Vector3();
-          bones[isLeft ? 'LeftUpLeg' : 'RightUpLeg'].getWorldPosition(hipJ);
-          const L1 = isLeft ? rigLengths.lLeg1 : rigLengths.rLeg1, L2 = isLeft ? rigLengths.lLeg2 : rigLengths.rLeg2;
-          const surf = getSupportSurfaceY(anchorPos.x, anchorPos.z);
-          const footTarget = new THREE.Vector3(anchorPos.x, floorRefWorldY + surf, anchorPos.z);
-          const { u, bendDeg } = solveTwoBoneIK(new THREE.Vector3(), footTarget.sub(hipJ), L1, L2, facingVec);
-          const outDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(isLeft ? charBasis.left : charBasis.right), -1, 1)));
-          const fwdDeg = THREE.MathUtils.radToDeg(Math.atan2(u.dot(charBasis.forward), -u.dot(charBasis.up)));
-          const qLegDelta = applyUpperLeg(isLeft ? 'left' : 'right', fwdDeg, outDeg, qHipComp, rotatedLeft);
-          applyKnee(isLeft ? 'left' : 'right', bendDeg);
-          // Align foot yaw to facingVec & keep sole flat!
-          const legFrame = isLeft ? charBasis.leftLegFrame : charBasis.rightLegFrame;
-          const qKneeDelta = qAxis(legFrame.hinge, bendDeg);
-          const qCancelLeg = qLegDelta.clone().multiply(qKneeDelta).invert();
-          const qDesiredFoot = qAxis(charBasis.up, frame.hipYaw).multiply(qAxis(charBasis.left, (fwdDeg - bendDeg) * 0.45));
-          applyWorldDelta(isLeft ? 'LeftFoot' : 'RightFoot', qCancelLeg.multiply(qDesiredFoot));
-        };
-        solveStandFoot(true, anchoredFeet.left);
-        solveStandFoot(false, anchoredFeet.right);
+        modelRoot.position.set(baseRootPos.x + frame.hipX, baseRootPos.y + frame.hipY, baseRootPos.z + frame.hipZ);
         modelRoot.updateMatrixWorld(true);
-      } else if (seatedOnSurface) {
-        applyWorldDelta('LeftFoot', qAxis(charBasis.left, (frame.lThighFwd - frame.lKnee) * 0.5));
-        applyWorldDelta('RightFoot', qAxis(charBasis.left, (frame.rThighFwd - frame.rKnee) * 0.5));
-        modelRoot.updateMatrixWorld(true);
+
+        if (shouldLockLegs && bones.LeftUpLeg && bones.RightUpLeg) {
+          const solveStandFoot = (isLeft, anchorPos) => {
+            const hipJ = new THREE.Vector3();
+            bones[isLeft ? 'LeftUpLeg' : 'RightUpLeg'].getWorldPosition(hipJ);
+            const L1 = isLeft ? rigLengths.lLeg1 : rigLengths.rLeg1, L2 = isLeft ? rigLengths.lLeg2 : rigLengths.rLeg2;
+            const surf = getSupportSurfaceY(anchorPos.x, anchorPos.z);
+            const footTarget = new THREE.Vector3(anchorPos.x, floorRefWorldY + surf, anchorPos.z);
+            const { u, bendDeg } = solveTwoBoneIK(new THREE.Vector3(), footTarget.sub(hipJ), L1, L2, facingVec);
+            const outDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(isLeft ? charBasis.left : charBasis.right), -1, 1)));
+            const fwdDeg = THREE.MathUtils.radToDeg(Math.atan2(u.dot(charBasis.forward), -u.dot(charBasis.up)));
+            const qLegDelta = applyUpperLeg(isLeft ? 'left' : 'right', fwdDeg, outDeg, qHipComp, rotatedLeft);
+            applyKnee(isLeft ? 'left' : 'right', bendDeg);
+            const legFrame = isLeft ? charBasis.leftLegFrame : charBasis.rightLegFrame;
+            const qCancelLeg = qLegDelta.clone().multiply(qAxis(legFrame.hinge, bendDeg)).invert();
+            applyWorldDelta(isLeft ? 'LeftFoot' : 'RightFoot', qCancelLeg.multiply(qAxis(charBasis.up, frame.hipYaw).multiply(qAxis(charBasis.left, (fwdDeg - bendDeg) * 0.45))));
+          };
+          solveStandFoot(true, anchoredFeet.left);
+          solveStandFoot(false, anchoredFeet.right);
+          modelRoot.updateMatrixWorld(true);
+        }
       }
 
-      // Apply Situational World Right-Arm IK (e.g. Handshake reach!)
-      if (activeRightHandIK && !ragdollActive) {
-        applyRightArmWorldIK(activeRightHandIK.targetPos, activeRightHandIK.shakeOffsetY || 0);
+      // Cycle between multiple idle FBX assets automatically if present in GitHub assets/!
+      if (!ragdollActive && !activePlay && !activeNav && !getUpAnim && !activeDrag) {
+        const idlePool = getIdleAssetKeys();
+        if (idlePool.length > 1) {
+          idleClock += dt;
+          if (idleClock > 5.5) {
+            idleClock = 0;
+            const nextKey = idlePool[(idlePool.indexOf(activeIdleKey) + 1) % idlePool.length];
+            if (nextKey && nextKey !== activeIdleKey) {
+              activeIdleKey = nextKey;
+              activateMixerClip(ASSET_LIBRARY.get(nextKey), true, 0.6);
+            }
+          }
+        }
       }
 
       // Terrain-aware floor collision guard
@@ -2133,15 +2098,16 @@
         if (bones[bn]) { bones[bn].getWorldPosition(tmp); if (Number.isFinite(tmp.y) && tmp.y < minBodyY) minBodyY = tmp.y; }
       }
       const targetFloorRef = floorRefWorldY + supportY;
-      if (Number.isFinite(minBodyY) && minBodyY < targetFloorRef && activeAction?.type !== 'climb_ladder') {
+      if (Number.isFinite(minBodyY) && minBodyY < targetFloorRef) {
         modelRoot.position.y += (targetFloorRef - minBodyY);
         modelRoot.updateMatrixWorld(true);
       }
 
       checkPhysicalBalanceAndGravity(dt);
 
+      const facingVecNow = getFacingVector(currentPose.hipYaw);
       facingArrow.position.set(modelRoot.position.x, supportY + 0.02, modelRoot.position.z);
-      facingArrow.setDirection(facingVec);
+      facingArrow.setDirection(facingVecNow);
 
       for (const cfg of IK_CONFIG) if (bones[cfg.id] && ikHandles[cfg.id]) bones[cfg.id].getWorldPosition(ikHandles[cfg.id].position);
 
@@ -2162,14 +2128,148 @@
 
       if (heldProp && bones[heldProp.hand]) {
         bones[heldProp.hand].getWorldPosition(tmp);
-        const holdPos = tmp.clone().addScaledVector(facingVec, heldProp.radius + 0.06).add(new THREE.Vector3(0, -0.02, 0));
+        const holdPos = tmp.clone().addScaledVector(facingVecNow, heldProp.radius + 0.05).add(new THREE.Vector3(0, -0.02, 0));
         holdPos.y = Math.max(heldProp.radius + supportY + 0.02, holdPos.y);
         heldProp.body.position.set(holdPos.x, holdPos.y, holdPos.z);
         heldProp.body.velocity.set(0, 0, 0); heldProp.body.angularVelocity.set(0, 0, 0);
       }
     }
 
-    // --- bot_training.txt & Bind-Pose Mixamo Retargeting ---
+    function applyCameraHeadFollow(dt, frameOut = null) {
+      if (!bones.Head || !charBasis) return;
+      const headPos = new THREE.Vector3();
+      bones.Head.getWorldPosition(headPos);
+      const toCam = camera.position.clone().sub(headPos);
+      if (toCam.lengthSq() <= 0.04) return;
+      toCam.normalize();
+      const facing = getFacingVector(currentPose.hipYaw);
+      const leftDir = new THREE.Vector3().crossVectors(charBasis.up, facing).normalize();
+      const fwdDot = toCam.dot(facing), leftDot = toCam.dot(leftDir), upDot = toCam.dot(charBasis.up);
+      let desiredYaw = THREE.MathUtils.radToDeg(Math.atan2(leftDot, fwdDot));
+      if (fwdDot < -0.2) desiredYaw = THREE.MathUtils.clamp(desiredYaw, -55, 55) * 0.35;
+      else desiredYaw = THREE.MathUtils.clamp(desiredYaw, -60, 60);
+      const desiredPitch = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-upDot, -0.7, 0.7))), -30, 30);
+
+      targetPose.headYaw = THREE.MathUtils.lerp(targetPose.headYaw, desiredYaw, 1 - Math.exp(-5.5 * dt));
+      targetPose.headPitch = THREE.MathUtils.lerp(targetPose.headPitch, desiredPitch, 1 - Math.exp(-5.5 * dt));
+      if (frameOut) {
+        frameOut.headYaw = targetPose.headYaw;
+        frameOut.headPitch = targetPose.headPitch;
+      } else {
+        // Apply smoothly on top of playing idle FBX
+        const qHeadOffset = qAxis(charBasis.up, targetPose.headYaw * 0.75).multiply(qAxis(charBasis.left, targetPose.headPitch * 0.75));
+        bones.Head.quaternion.multiply(qHeadOffset);
+      }
+    }
+
+    // --- GitHub Assets Auto-Discovery & FBX Loader ---
+    function refreshAssetUI() {
+      const entries = [...ASSET_LIBRARY.values()];
+      if (entries.length === 0) {
+        assetLibList.textContent = 'No FBX/GLB files found in assets/ yet. Add files to GitHub assets/ or click "Load Local assets/".';
+        assetQuickBtns.innerHTML = '';
+        return;
+      }
+      assetLibList.textContent = `Loaded ${entries.length} asset(s): ` + entries.map(e => `${e.fileName} (${e.duration.toFixed(1)}s${e.rootSpeed > 0 ? ', rootMove ' + e.rootSpeed.toFixed(1) + 'm/s' : ''})`).join(' | ');
+      assetQuickBtns.innerHTML = '';
+      for (const e of entries) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = e.fileName;
+        b.onclick = () => {
+          startAssetPlayback({ asset: e.key, loop: true, moveSpeed: e.rootSpeed || 0 });
+          addLog(`Playing asset "${e.fileName}"`, 'msg-sys');
+        };
+        assetQuickBtns.appendChild(b);
+      }
+    }
+
+    function registerLoadedAsset(fileName, obj, clips) {
+      if (!clips || clips.length === 0) return null;
+      const key = fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().toLowerCase();
+      const rawClip = clips[0];
+      const ret = modelRoot ? retargetClipToActiveModel(obj, rawClip) : null;
+      ASSET_LIBRARY.set(key, {
+        key,
+        fileName,
+        rawObj: obj,
+        rawClip,
+        ...(ret || { clip: null, duration: rawClip.duration, rootDispMeters: 0, rootSpeed: 0, hipYCurve: [] })
+      });
+      refreshAssetUI();
+      return key;
+    }
+
+    function loadAssetUrl(url, fileName) {
+      return new Promise((resolve) => {
+        if (/\.fbx$/i.test(fileName)) {
+          new FBXLoader().load(url, (obj) => resolve(registerLoadedAsset(fileName, obj, obj.animations)), undefined, () => resolve(null));
+        } else {
+          new GLTFLoader().load(url, (g) => resolve(registerLoadedAsset(fileName, g.scene, g.animations)), undefined, () => resolve(null));
+        }
+      });
+    }
+
+    async function scanRepoAssets() {
+      const loaded = [];
+      // 1) Try ./assets/manifest.json
+      try {
+        const res = await fetch('./assets/manifest.json?t=' + Date.now());
+        if (res.ok) {
+          const files = await res.json();
+          if (Array.isArray(files)) {
+            for (const f of files) {
+              if (/\.(fbx|glb|gltf)$/i.test(f)) {
+                const k = await loadAssetUrl(`./assets/${f}`, f);
+                if (k) loaded.push(f);
+              }
+            }
+          }
+        }
+      } catch {}
+
+      // 2) Try GitHub Contents API for owner/repo/assets
+      const repo = ghRepoInput.value.trim(), branch = ghBranchInput.value.trim() || 'main';
+      if (repo && repo.includes('/')) {
+        try {
+          const res = await fetch(`https://api.github.com/repos/${repo}/contents/assets?ref=${encodeURIComponent(branch)}`);
+          if (res.ok) {
+            const items = await res.json();
+            if (Array.isArray(items)) {
+              for (const item of items) {
+                if (item.type === 'file' && /\.(fbx|glb|gltf)$/i.test(item.name) && item.download_url) {
+                  const keyCheck = item.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().toLowerCase();
+                  if (!ASSET_LIBRARY.has(keyCheck)) {
+                    const k = await loadAssetUrl(item.download_url, item.name);
+                    if (k) loaded.push(item.name);
+                  }
+                }
+              }
+            }
+          }
+        } catch {}
+      }
+
+      if (loaded.length > 0) addLog(`Auto-loaded ${loaded.length} GitHub assets: ${loaded.join(', ')}`, 'msg-bot');
+      else refreshAssetUI();
+    }
+
+    document.getElementById('scanAssetsBtn').onclick = scanRepoAssets;
+    const localAssetsInput = document.getElementById('localAssetsInput');
+    document.getElementById('loadLocalAssetsBtn').onclick = () => localAssetsInput.click();
+    localAssetsInput.addEventListener('change', async (e) => {
+      const files = [...(e.target.files || [])];
+      let count = 0;
+      for (const file of files) {
+        if (!/\.(fbx|glb|gltf)$/i.test(file.name)) continue;
+        const url = URL.createObjectURL(file);
+        const k = await loadAssetUrl(url, file.name);
+        URL.revokeObjectURL(url);
+        if (k) count++;
+      }
+      addLog(`Loaded ${count} local FBX/GLB asset(s)!`, 'msg-bot');
+    });
+
+    // --- Video Mocap & bot_training.txt ---
     function compileDescriptionToPose(desc, base = null) {
       const p = sanitizePose(base || DEFAULT_POSE);
       for (const c of desc.toLowerCase().split(/[,;]+|\band\b/).map(s => s.trim()).filter(Boolean)) {
@@ -2187,37 +2287,15 @@
       else if (name === 'peace') { setS('r', 80, 4, 4, 92, 92); }
     }
 
-    function serializeMotionToTxt(name, duration, loop, frames) {
-      const fStr = frames.map((fr, idx) => {
-        const parts = [];
-        for (const k of Object.keys(JOINT_LIMITS)) if (fr[k] !== undefined && Math.abs(fr[k] - (DEFAULT_POSE[k] ?? 0)) > 0.02) parts.push(`${k} ${Number(fr[k].toFixed(2))}`);
-        return `Frame[${idx}]: ${parts.join(', ') || 'hipY 0'}`;
-      }).join(' | ');
-      return `Motion "${name}" (duration ${Number(duration.toFixed(2))}s, loop ${Boolean(loop)}): ${fStr}`;
-    }
-
     function parseTrainingText(txt) {
-      learnedPoses.clear(); learnedMotions.clear(); learnedStyles.clear();
+      learnedPoses.clear(); learnedMotions.clear();
       for (const raw of txt.split(/\r?\n/)) {
         const line = raw.trim(); if (!line || line.startsWith('#')) continue;
         const poseM = line.match(/^Pose\s+"([^"]+)"\s*:\s*(.+)$/i);
         if (poseM) { learnedPoses.set(poseM[1].trim().toLowerCase(), compileDescriptionToPose(poseM[2].trim())); continue; }
-        const styleM = line.match(/^Style\s+"([^"]+)"\s*:\s*(.+)$/i);
-        if (styleM) {
-          const name = styleM[1].trim().toLowerCase(), body = styleM[2];
-          const baseMatch = body.match(/baseReference\s+([a-z0-9 _-]+)/i), spdMatch = body.match(/speedMultiplier\s+([\d.]+)/i);
-          learnedStyles.set(name, { name, baseRefName: baseMatch ? baseMatch[1].trim().toLowerCase() : 'walk', speedMult: spdMatch ? parseFloat(spdMatch[1]) : 1.0, styleOffsets: compileDescriptionToPose(body, {}) });
-          continue;
-        }
-        const motionM = line.match(/^Motion\s+"([^"]+)"\s*\(duration\s+([\d.]+)s,\s*loop\s+(true|false)\)\s*:\s*(.+)$/i);
-        if (motionM) {
-          const name = motionM[1].trim().toLowerCase(), duration = parseFloat(motionM[2]) || 1.5, loop = motionM[3].toLowerCase() === 'true';
-          const frames = motionM[4].split('|').map(seg => compileDescriptionToPose(seg.replace(/^Frame\[\d+\]\s*:\s*/i, '').trim())).filter(Boolean);
-          if (frames.length > 0) learnedMotions.set(name, { name, duration, loop, frames });
-        }
       }
       poseButtons.innerHTML = '';
-      for (const name of [...learnedStyles.keys(), ...learnedPoses.keys(), ...learnedMotions.keys()]) {
+      for (const name of learnedPoses.keys()) {
         const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = name;
         btn.onclick = () => runUserInput(name); poseButtons.appendChild(btn);
       }
@@ -2230,197 +2308,9 @@
       trainingEditor.value = updated; localStorage.setItem(STORAGE_KEY, updated); parseTrainingText(updated);
     }
 
-    function sampleAnimationClipToFrames(rootObj, clip, numSamples = 12) {
-      rootObj.updateMatrixWorld(true);
-      const findB = (aliases) => findBoneSmart(rootObj, aliases);
-      const bHips = findB(BONE_ALIASES.Hips), bHead = findB(BONE_ALIASES.Head);
-      const bLArm = findB(BONE_ALIASES.LeftArm), bLFore = findB(BONE_ALIASES.LeftForeArm), bLHand = findB(BONE_ALIASES.LeftHand);
-      const bRArm = findB(BONE_ALIASES.RightArm), bRFore = findB(BONE_ALIASES.RightForeArm), bRHand = findB(BONE_ALIASES.RightHand);
-      const bLUp = findB(BONE_ALIASES.LeftUpLeg), bLLeg = findB(BONE_ALIASES.LeftLeg), bLFoot = findB(BONE_ALIASES.LeftFoot), bLToe = findB(BONE_ALIASES.LeftToeBase);
-      const bRUp = findB(BONE_ALIASES.RightUpLeg), bRLeg = findB(BONE_ALIASES.RightLeg), bRFoot = findB(BONE_ALIASES.RightFoot);
-      const gp = (b) => { const v = new THREE.Vector3(); if (b) b.getWorldPosition(v); return v; };
-      const sd = (v, fb) => (v.lengthSq() > 1e-6 ? v.normalize() : fb.clone());
-
-      const hBind = gp(bHips);
-      const fBind = Math.min(gp(bLFoot).y, gp(bRFoot).y);
-      const scaleToBot = 1.75 / Math.max(0.2, gp(bHead).y - fBind);
-      const upBind = sd(gp(bHead).sub(hBind), new THREE.Vector3(0, 1, 0));
-      const rawLBind = gp(bLArm).sub(gp(bRArm));
-      const leftBind = sd(rawLBind.addScaledVector(upBind, -rawLBind.dot(upBind)), new THREE.Vector3(1, 0, 0));
-      let fwdBind = sd(new THREE.Vector3().crossVectors(leftBind, upBind), new THREE.Vector3(0, 0, 1));
-      if (bLToe && bLFoot) {
-        const td = gp(bLToe).sub(gp(bLFoot)); td.addScaledVector(upBind, -td.dot(upBind));
-        if (td.lengthSq() > 1e-5 && td.dot(fwdBind) < 0) fwdBind.negate();
-      }
-      const qBindHips = new THREE.Quaternion();
-      if (bHips) bHips.getWorldQuaternion(qBindHips);
-      const invBindHips = qBindHips.clone().invert();
-
-      const mixer = new THREE.AnimationMixer(rootObj);
-      mixer.clipAction(clip).play();
-      const frames = [], dur = Math.max(0.2, clip.duration);
-
-      for (let i = 0; i < numSamples; i++) {
-        mixer.setTime((i / (numSamples - 1)) * dur);
-        rootObj.updateMatrixWorld(true);
-        const pH = gp(bHips);
-        const fr = { hipY: THREE.MathUtils.clamp((pH.y - hBind.y) * scaleToBot, -1.0, 2.5) };
-
-        const qCurHips = new THREE.Quaternion();
-        if (bHips) bHips.getWorldQuaternion(qCurHips);
-        const qHipsDelta = qCurHips.multiply(invBindHips);
-        const curUp = upBind.clone().applyQuaternion(qHipsDelta).normalize();
-        const curLeft = leftBind.clone().applyQuaternion(qHipsDelta).normalize();
-        const curFwd = fwdBind.clone().applyQuaternion(qHipsDelta).normalize();
-
-        fr.hipPitch = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(curUp.dot(fwdBind), -0.95, 0.95))), -85, 85);
-        fr.hipRoll = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-curUp.dot(leftBind), -0.95, 0.95))), -85, 85);
-
-        const spineU = sd(gp(bHead).sub(pH), curUp);
-        fr.torsoPitch = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(spineU.dot(curFwd), -0.8, 0.8))), -45, 75);
-        fr.torsoRoll = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-spineU.dot(curLeft), -0.8, 0.8))), -45, 45);
-
-        const solveArm = (isL, bA, bF, bHa) => {
-          if (!bA || !bF || !bHa) return;
-          const u = sd(gp(bF).sub(gp(bA)), curLeft), w = sd(gp(bHa).sub(gp(bF)), curFwd);
-          const sV = isL ? curLeft : curLeft.clone().negate();
-          const bend = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(w), -1, 1)));
-          const fwd = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(curFwd), -1, 1)));
-          const down = THREE.MathUtils.radToDeg(Math.atan2(-u.dot(curUp), u.dot(sV)));
-          if (isL) { fr.lArmDown = down; fr.lArmFwd = fwd; fr.lElbow = bend; } else { fr.rArmDown = down; fr.rArmFwd = fwd; fr.rElbow = bend; }
-        };
-        solveArm(true, bLArm, bLFore, bLHand); solveArm(false, bRArm, bRFore, bRHand);
-
-        const solveLeg = (isL, bU, bL, bFo) => {
-          if (!bU || !bL || !bFo) return;
-          const u = sd(gp(bL).sub(gp(bU)), curUp.clone().negate()), w = sd(gp(bFo).sub(gp(bL)), curUp.clone().negate());
-          const sV = isL ? curLeft : curLeft.clone().negate();
-          const bend = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(w), -1, 1)));
-          const out = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(sV), -1, 1)));
-          const fwd = THREE.MathUtils.radToDeg(Math.atan2(u.dot(curFwd), -u.dot(curUp)));
-          if (isL) { fr.lThighFwd = fwd; fr.lThighOut = out; fr.lKnee = bend; } else { fr.rThighFwd = fwd; fr.rThighOut = out; fr.rKnee = bend; }
-        };
-        solveLeg(true, bLUp, bLLeg, bLFoot); solveLeg(false, bRUp, bRLeg, bRFoot);
-        frames.push(sanitizePose(fr));
-      }
-      return frames;
-    }
-
-    function registerClipFromAsset(fileName, obj, clips) {
-      if (!clips || clips.length === 0) return false;
-      const baseName = fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().toLowerCase();
-      const clip = clips[0];
-      const frames = sampleAnimationClipToFrames(obj, clip, 12);
-      const cat = classifyAnimCategory(baseName);
-      const strideEst = cat === 'walk' ? 1.25 : (cat === 'run' ? 2.3 : 0);
-      MIXAMO_LIBRARY.set(baseName, { category: cat, duration: Math.max(0.4, clip.duration), loop: true, strideMeters: strideEst, builtIn: false, frames });
-      refreshMixamoUI();
-      return baseName;
-    }
-
-    function loadAssetFromUrl(url, fileName) {
-      return new Promise((resolve) => {
-        const isFbx = /\.fbx$/i.test(fileName);
-        if (isFbx) {
-          new FBXLoader().load(url, (obj) => resolve(registerClipFromAsset(fileName, obj, obj.animations)), undefined, () => resolve(false));
-        } else {
-          new GLTFLoader().load(url, (g) => resolve(registerClipFromAsset(fileName, g.scene, g.animations)), undefined, () => resolve(false));
-        }
-      });
-    }
-
-    async function scanRepoAssets() {
-      const loadedNames = [];
-      // 1) Try local relative ./assets/manifest.json (array of filenames e.g. ["drunk_walk.fbx", "happy_walk.fbx"])
-      try {
-        const manRes = await fetch('./assets/manifest.json?t=' + Date.now());
-        if (manRes.ok) {
-          const files = await manRes.json();
-          if (Array.isArray(files)) {
-            for (const f of files) {
-              if (/\.(fbx|glb|gltf)$/i.test(f)) {
-                const name = await loadAssetFromUrl(`./assets/${f}`, f);
-                if (name) loadedNames.push(name);
-              }
-            }
-          }
-        }
-      } catch {}
-
-      // 2) Try GitHub Contents API for owner/repo/assets
-      const repo = ghRepoInput.value.trim(), branch = ghBranchInput.value.trim() || 'main';
-      if (repo && repo.includes('/')) {
-        try {
-          const res = await fetch(`https://api.github.com/repos/${repo}/contents/assets?ref=${encodeURIComponent(branch)}`);
-          if (res.ok) {
-            const list = await res.json();
-            if (Array.isArray(list)) {
-              for (const item of list) {
-                if (item.type === 'file' && /\.(fbx|glb|gltf)$/i.test(item.name) && item.download_url) {
-                  const clean = item.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().toLowerCase();
-                  if (!MIXAMO_LIBRARY.has(clean) || MIXAMO_LIBRARY.get(clean).builtIn) {
-                    const name = await loadAssetFromUrl(item.download_url, item.name);
-                    if (name) loadedNames.push(name);
-                  }
-                }
-              }
-            }
-          }
-        } catch {}
-      }
-
-      if (loadedNames.length > 0) {
-        addLog(`Auto-loaded ${loadedNames.length} GitHub assets into core library: ${loadedNames.join(', ')}`, 'msg-bot');
-      } else {
-        addLog('No external assets found in GitHub assets/ yet (using built-in basics). Put .fbx/.glb files in assets/ or click "Load Local assets/".', 'msg-sys');
-      }
-    }
-
-    document.getElementById('scanAssetsBtn').onclick = scanRepoAssets;
-    const localAssetsInput = document.getElementById('localAssetsInput');
-    document.getElementById('loadLocalAssetsBtn').onclick = () => localAssetsInput.click();
-    localAssetsInput.addEventListener('change', async (e) => {
-      const files = [...(e.target.files || [])];
-      let count = 0;
-      for (const file of files) {
-        if (!/\.(fbx|glb|gltf)$/i.test(file.name)) continue;
-        const url = URL.createObjectURL(file);
-        const ok = await loadAssetFromUrl(url, file.name);
-        URL.revokeObjectURL(url);
-        if (ok) count++;
-      }
-      addLog(`Loaded ${count} local asset animation(s) into basic engine!`, 'msg-bot');
-    });
-
-    // Single Mixamo/Video trainer
-    const refAnimInput = document.getElementById('refAnimInput'), refVideoInput = document.getElementById('refVideoInput');
-    const refVideoEl = document.getElementById('refVideoEl'), refDescInput = document.getElementById('refDescInput');
-    const autoTrainRefBtn = document.getElementById('autoTrainRefBtn'), previewRefAnimBtn = document.getElementById('previewRefAnimBtn');
-
-    document.getElementById('loadRefAnimBtn').onclick = () => refAnimInput.click();
-    refAnimInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0]; if (!file) return;
-      const url = URL.createObjectURL(file), isFbx = /\.fbx$/i.test(file.name);
-      const onLoaded = (obj, clips) => {
-        URL.revokeObjectURL(url);
-        if (!clips || clips.length === 0) return addLog(`No animation clips found inside ${file.name}.`, 'msg-err');
-        const baseName = registerClipFromAsset(file.name, obj, clips);
-        const entry = MIXAMO_LIBRARY.get(baseName);
-        loadedRef = { kind: 'anim', name: baseName, fileName: file.name, frames: entry.frames, duration: entry.duration, loop: true };
-        refVideoEl.style.display = 'none'; autoTrainRefBtn.disabled = false; previewRefAnimBtn.disabled = false;
-        addLog(`Imported "${baseName}" (${entry.category}) into animation library!`, 'msg-bot');
-      };
-      if (isFbx) new FBXLoader().load(url, (obj) => onLoaded(obj, obj.animations), undefined, (err) => addLog('FBX error: ' + err.message, 'msg-err'));
-      else new GLTFLoader().load(url, (g) => onLoaded(g.scene, g.animations), undefined, (err) => addLog('GLB error: ' + err.message, 'msg-err'));
-    });
-
-    previewRefAnimBtn.onclick = () => {
-      if (loadedRef?.kind === 'anim') {
-        clearRagdoll(); activeAction = null; activeRightHandIK = null; seatedOnSurface = false; pelvisIndependent = false; updatePelvisBtn();
-        activeCreativeMotion = { baseRefName: loadedRef.name, speedMult: 1.0, styleOffsets: {}, moveInWorld: false, t: 0 };
-        addLog(`Playing reference "${loadedRef.name}".`, 'msg-sys');
-      }
-    };
+    const refVideoInput = document.getElementById('refVideoInput'), refVideoEl = document.getElementById('refVideoEl');
+    const refDescInput = document.getElementById('refDescInput'), autoTrainRefBtn = document.getElementById('autoTrainRefBtn');
+    let loadedVideo = null;
 
     async function extractVideoKeyframes(videoEl, count = 10) {
       await new Promise((res) => { if (videoEl.readyState >= 2) res(); else videoEl.onloadeddata = () => res(); });
@@ -2433,8 +2323,6 @@
       for (let i = 0; i < count; i++) {
         const t = Math.min(dur - 0.04, (i / Math.max(1, count - 1)) * dur);
         await seekTo(t); ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(6, 6, 130, 22);
-        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px monospace'; ctx.fillText(`Frame ${i + 1}/${count} t=${t.toFixed(2)}s`, 10, 21);
         images.push(canvas.toDataURL('image/jpeg', 0.78).split(',')[1]);
       }
       return { images, duration: dur };
@@ -2445,104 +2333,93 @@
       const file = e.target.files?.[0]; if (!file) return;
       const baseName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().toLowerCase();
       refVideoEl.src = URL.createObjectURL(file); refVideoEl.style.display = 'block';
-      previewRefAnimBtn.disabled = true; autoTrainRefBtn.disabled = true;
       const { images, duration } = await extractVideoKeyframes(refVideoEl, 10);
-      loadedRef = { kind: 'video', name: baseName, fileName: file.name, images, duration };
+      loadedVideo = { name: baseName, fileName: file.name, images, duration };
       autoTrainRefBtn.disabled = false;
-      addLog(`Video mocap ready (${images.length} frames). Click "Auto-Observe & Save"!`, 'msg-bot');
     });
 
     autoTrainRefBtn.onclick = async () => {
-      if (!loadedRef) return;
-      const desc = refDescInput.value.trim();
-      if (loadedRef.kind === 'anim') {
-        appendTrainingLine(serializeMotionToTxt(loadedRef.name, loadedRef.duration, true, loadedRef.frames));
-        if (desc) appendTrainingLine(`Rule: Motion "${loadedRef.name}" style — ${desc}`);
-        addLog(`Saved "${loadedRef.name}" to bot_training.txt!`, 'msg-bot'); return;
-      }
-      if (loadedRef.kind === 'video') {
-        if (!geminiKeyInput.value.trim()) return addLog('Paste your Gemini API key for video mocap!', 'msg-err');
-        autoTrainRefBtn.disabled = true;
-        try {
-          const prompt = `MOTION CAPTURE: Analyze these ${loadedRef.images.length} sequential timestamped frames from "${loadedRef.fileName}" (${loadedRef.duration.toFixed(1)}s). ${desc ? `Context: "${desc}".` : `Infer from filename "${loadedRef.name}".`}
-Return STRICT JSON: { "motionName": "${loadedRef.name}", "duration": ${Number(Math.min(loadedRef.duration, 4.5).toFixed(2))}, "loop": true, "frames": [6 to 8 pose objects], "summaryRule": "One short Rule sentence." }`;
-          const parts = [{ text: prompt }, ...loadedRef.images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } }))];
-          const { parsed, modelUsed } = await askGeminiWithFallback(null, parts);
-          const frames = (parsed.frames || []).map(f => sanitizePose(f));
-          if (frames.length >= 2) {
-            const name = (parsed.motionName || loadedRef.name).toLowerCase(), dur = safeNum(parsed.duration, 1.8, 0.4, 8), loop = parsed.loop !== false;
-            appendTrainingLine(serializeMotionToTxt(name, dur, loop, frames));
-            if (parsed.summaryRule) appendTrainingLine(`Rule: ${parsed.summaryRule}`);
-            MIXAMO_LIBRARY.set(name, { category: classifyAnimCategory(name), duration: dur, loop, strideMeters: 0, builtIn: false, frames });
-            refreshMixamoUI();
-            clearRagdoll(); activeAction = null; activeRightHandIK = null; seatedOnSurface = false; pelvisIndependent = false; updatePelvisBtn();
-            activeCreativeMotion = { baseRefName: name, speedMult: 1.0, styleOffsets: {}, moveInWorld: false, t: 0 };
-            addLog(`[${modelUsed}] Video mocap "${name}" saved to bot_training.txt!`, 'msg-bot');
-          }
-        } catch (err) { addLog('Video mocap failed: ' + err.message, 'msg-err'); }
-        finally { autoTrainRefBtn.disabled = false; }
-      }
+      if (!loadedVideo || !geminiKeyInput.value.trim()) return addLog('Load a video and paste Gemini API key first.', 'msg-err');
+      autoTrainRefBtn.disabled = true;
+      try {
+        const prompt = `Observe these ${loadedVideo.images.length} video frames (${loadedVideo.duration.toFixed(1)}s). ${refDescInput.value.trim()}. Return STRICT JSON: { "rule": "One concise Rule or Pose line for bot_training.txt" }`;
+        const parts = [{ text: prompt }, ...loadedVideo.images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } }))];
+        const { parsed } = await askGeminiWithFallback(null, parts);
+        if (parsed.rule) { appendTrainingLine(parsed.rule); addLog('Saved video observation to bot_training.txt!', 'msg-bot'); }
+      } catch (err) { addLog('Video mocap failed: ' + err.message, 'msg-err'); }
+      finally { autoTrainRefBtn.disabled = false; }
     };
 
-    // --- Gemini Brain with Situational IK, Mixing & Layering ---
+    // --- Gemini Brain: Orchestrates GitHub FBX Assets + AI Creativity + Smart IK ---
     function buildSystemPrompt() {
       const facing = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
       const userDist = Math.hypot(userHandMesh.position.x - targetPose.hipX, userHandMesh.position.z - targetPose.hipZ);
-      return `You are an intelligent, physically grounded 3D humanoid AI brain in a 22m x 22m arena.
+      const assetCatalog = [...ASSET_LIBRARY.values()].map(a =>
+        `- "${a.fileName}" (key="${a.key}", dur=${a.duration.toFixed(2)}s, rootMoveSpeed=${a.rootSpeed.toFixed(2)}m/s)`
+      ).join('\n') || '(No FBX assets loaded yet — ask user to load or add .fbx files to assets/)';
 
-### PRIORITY #1 — USER'S bot_training.txt GUIDE:
+      return `You are the AI brain of a 3D humanoid robot in a 22m x 22m physics arena.
+YOUR CORE PRINCIPLE:
+Command Result = GitHub FBX Assets (from assets/ below) + Your AI Creativity + Smart Edits (IK Targets, Bone Overrides, Style Effects, Mixing, Navigation)!
+Never invent fake walk/pickup/handshake animations if a matching .fbx file exists in assets/ — ALWAYS pick the best .fbx file(s) from the catalog and enhance/edit them intelligently!
+
+### AVAILABLE GITHUB REPOSITORY ASSETS (assets/):
+${assetCatalog}
+
+### USER'S TRAINING BRAIN (bot_training.txt):
 ${trainingEditor.value}
 
-### AVAILABLE SYSTEM & GITHUB ASSETS ANIMATIONS:
-- Walks: ${getAnimsByCategory('walk').join(', ')}
-- Runs: ${getAnimsByCategory('run').join(', ')}
-- Idles: ${getAnimsByCategory('idle').join(', ')}
-- Talks: ${getAnimsByCategory('talk').join(', ')}
-- Interactions: ${getAnimsByCategory('interaction').join(', ')}
-- Others: ${getAnimsByCategory('other').join(', ')}
-
-### CREATIVE MIXING, LAYERING & SITUATIONAL IK RULES:
-1. You have built-in basics + all GitHub assets listed above. You can blend two animations with "mixReference" & "mixWeight" (0..1), or set "categoryPool": ["talk", ...] to creatively cycle/mix multiple talking or idle styles!
-2. LIMB GESTURE LAYERING: If asked e.g. "walk with your arm lifted", "run while waving", or "walk pointing forward":
-   Use "action": "creative_motion" with baseReference="walk" (or "drunk walk" etc.) AND add "gestureOverlay": { "mode": "lift_arm | lift_both_arms | wave | point | custom", "side": "right | left", "joints": { ...optional arm overrides... } }!
-3. STYLE MODIFIERS: If asked e.g. "walk like a robot" or "talk like a robot":
-   Set "styleEffect": "robotic" inside creativeMotion!
-4. SITUATIONAL IK (e.g. "shake my hand", "high five"):
-   Use "action": "shake_hand"! The engine automatically checks distance to User Hand (${userDist.toFixed(2)}m): if close it plays handshake+IK, if slightly far it improvises a forward step + extends arm with IK, if very far it walks closer then extends arm & shakes!
-5. REAL PHYSICS: You stand steadily unless hit hard, falling from high up, or leaning > 48°. If fallen/ragdolled and asked to stand/get up, use "action": "get_up" (or "stand_up" for instant reset). If asked "sit" without "floor", use "goto_sit_cube".
+### HOW TO ORCHESTRATE FBX + AI CREATIVITY + SMART IK:
+1. PICKING THE RIGHT ASSET:
+   - Casual "walk" -> pick casual walk FBX (e.g. "walking.fbx" or "walk.fbx") rather than "happy walk.fbx" unless requested.
+   - "happy walk", "drunk walk", "idle2", "talking", etc. -> pick matching FBX from assets/.
+   - Multiple talking or idle assets -> pass "sequence": ["talk1.fbx", "talk2.fbx"] OR "mixAsset": "other.fbx", "mixWeight": 0.45 to mix them creatively!
+2. CREATIVE EDITING ON TOP OF AN FBX ("boneOverrides" & "styleEffect"):
+   - e.g. "walk with one arm lifted": pick "walking.fbx" + set "boneOverrides": { "rArmDown": -68, "rArmFwd": 22, "rElbow": 16 } (keeping real walk FBX legs/hips while lifting the arm!).
+   - e.g. "walk like a robot": pick "walking.fbx" + set "styleEffect": "robotic" (crisp mechanical timing & bent elbows!).
+   - If the chosen walk FBX is "In Place" (rootMoveSpeed=0) and you want it to travel across the floor, set "moveSpeed": 1.25!
+3. SMART IK TOUCHES ("ikTargets" + "moveTo"):
+   - e.g. "pick up the ball/cube": use "moveTo": { "target": "ball", "stopDistance": 0.58, "asset": "walking.fbx" }, and "onArrive": { "asset": "pickup.fbx", "loop": false, "ikTargets": [{ "limb": "rightArm", "target": "ball", "blend": 0.92, "activeFrom": 0.2, "activeTo": 0.82, "grabAt": 0.52 }] }!
+   - e.g. "shake my hand": look at User Hand distance (${userDist.toFixed(2)}m). If close (<0.85m), play handshake FBX + ikTargets=[{ "limb": "rightArm", "target": "user_hand", "blend": 1.0 }]. If medium (0.85..1.4m), take a forward step or lean torsoPitch forward + extend arm with IK! If far (>1.4m), "moveTo": { "target": "user_hand", "stopDistance": 0.78, "asset": "walking.fbx" } then "onArrive" play handshake FBX + IK!
+4. REAL PHYSICS & ACTIONS:
+   - "drop" / "throw": set "dropHeld": true or "throwHeld": true.
+   - "get up" / "stand up": if ragdollActive is true, set "systemAction": "get_up" (uses get-up FBX if in assets/ or physical recovery); for instant reset use "systemAction": "stand_up".
+   - If user teaches or corrects you, save a concise rule in "learnedRule" so bot_training.txt remembers forever!
 
 ### ARENA SPATIAL MAP:
-- Bot pos: (${targetPose.hipX.toFixed(2)}, ${targetPose.hipY.toFixed(2)}, ${targetPose.hipZ.toFixed(2)}), yaw: ${targetPose.hipYaw.toFixed(1)} deg, dir: (${facing.x.toFixed(2)}, 0, ${facing.z.toFixed(2)}), ragdollActive: ${ragdollActive}
-- User Hand ("Me"): (${userHandMesh.position.x.toFixed(2)}, ${userHandMesh.position.y.toFixed(2)}, ${userHandMesh.position.z.toFixed(2)}), dist: ${userDist.toFixed(2)}m
-- Orange Ball: (${ballBody.position.x.toFixed(2)}, ${ballBody.position.y.toFixed(2)}, ${ballBody.position.z.toFixed(2)})
-- Blue Cube (Seat 0.46m): (${cubeBody.position.x.toFixed(2)}, ${cubeBody.position.y.toFixed(2)}, ${cubeBody.position.z.toFixed(2)})
+- Bot: (${targetPose.hipX.toFixed(2)}, ${targetPose.hipY.toFixed(2)}, ${targetPose.hipZ.toFixed(2)}), yaw=${targetPose.hipYaw.toFixed(1)}°, dir=(${facing.x.toFixed(2)},0,${facing.z.toFixed(2)}), ragdollActive=${ragdollActive}, heldProp=${heldProp ? (heldProp.body === ballBody ? 'ball' : 'cube') : 'none'}
+- User Hand ("user_hand"): (${userHandMesh.position.x.toFixed(2)}, ${userHandMesh.position.y.toFixed(2)}, ${userHandMesh.position.z.toFixed(2)}), dist=${userDist.toFixed(2)}m
+- Orange Ball ("ball"): (${ballBody.position.x.toFixed(2)}, ${ballBody.position.y.toFixed(2)}, ${ballBody.position.z.toFixed(2)})
+- Blue Cube ("cube", 0.46m seat): (${cubeBody.position.x.toFixed(2)}, ${cubeBody.position.y.toFixed(2)}, ${cubeBody.position.z.toFixed(2)})
 - Stairs: x=-4.0, z=0.5..3.5 | Ladder: x=4.2, z=2.0 | Fence: x=0, z=-3.4
 - Circles: red(-3.8,-3.8), blue(3.8,-3.8), green(-3.8,5.4), yellow(3.8,5.4)
 
-### ANATOMICAL SIGNS:
+### ANATOMICAL OVERRIDE SIGNS (for boneOverrides or pose):
 - lArmDown/rArmDown [0=horizontal, 72=side, -90=overhead], lArmFwd/rArmFwd [+90=forward], lElbow/rElbow [0..145]
-- lThighFwd/rThighFwd [+90=forward, -40=back], lKnee/rKnee [0..145]
+- torsoPitch [-45..75], torsoYaw [-75..75], headPitch [-45..50], headYaw [-75..75]
 
 ### OUTPUT STRICT JSON ONLY:
 {
   "reply": "Short clear reply in user's language",
-  "action": "none | creative_motion | shake_hand | goto_point | goto_sit_cube | goto_kick_ball | goto_kick_cube | goto_pickup_ball | goto_pickup_cube | throw_held | drop_held | climb_stairs | climb_ladder | jump_fence | jump_air | get_up | ragdoll | stand_up",
-  "moveTo": { "x": 0, "z": 0 },
-  "creativeMotion": {
-    "baseReference": "walk",
-    "mixReference": "",
+  "systemAction": "none | get_up | stand_up | ragdoll | jump_air",
+  "dropHeld": false,
+  "throwHeld": false,
+  "moveTo": null | { "target": "ball|cube|user_hand|red|blue|green|yellow", "x": 0, "z": 0, "stopDistance": 0.55, "asset": "walking.fbx", "moveSpeed": 1.3 },
+  "playAsset": null | {
+    "asset": "filename.fbx",
+    "mixAsset": "",
     "mixWeight": 0,
-    "categoryPool": [],
+    "sequence": [],
+    "loop": true,
     "speedMultiplier": 1.0,
+    "moveSpeed": 0,
     "moveDir": 1,
-    "moveInWorld": true,
     "styleEffect": "",
-    "gestureOverlay": null,
-    "styleOffsets": {},
-    "oscillations": []
+    "boneOverrides": null,
+    "ikTargets": []
   },
-  "pelvisIndependent": true,
-  "pose": { ...joints to update... },
+  "onArrive": null | { ...same shape as playAsset... },
+  "pose": null | { ...static pose joints if no FBX asset needed... },
   "learnedRule": ""
 }`;
     }
@@ -2576,256 +2453,111 @@ ${trainingEditor.value}
         try {
           statusBadge.textContent = `Thinking (${modelId})...`;
           const parsed = await callGeminiModel(modelId, apiKey, userMessage, customParts);
-          statusBadge.textContent = `Ready — ${modelId} + Real Physics`;
+          statusBadge.textContent = `Ready — ${modelId} + GitHub FBX Assets`;
           return { parsed, modelUsed: modelId };
         } catch (err) { lastErr = err; addLog(`Model ${modelId} failed: ${err.message}`, 'msg-sys'); }
       }
       throw lastErr;
     }
 
-    function executeActionDirective(actionName, parsed = {}) {
-      if (!actionName || actionName === 'none') return false;
-      activeCreativeMotion = null; activeRightHandIK = null; seatedOnSurface = false;
+    function executeGeminiPlan(plan) {
+      if (!plan || typeof plan !== 'object') return;
 
-      if (actionName === 'get_up') {
-        startPhysicalGetUp();
-        return true;
-      }
-      if (actionName === 'stand_up') {
-        clearRagdoll(); activeAction = null; isAirborne = false; verticalVel = 0; leanTipTimer = 0;
-        balanceGraceTimer = 1.5;
-        const surfY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
-        const resetTarget = { ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: surfY, hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw };
-        Object.assign(currentPose, resetTarget);
-        Object.assign(targetPose, resetTarget);
-        transitionState.active = false;
-        updateFootAnchorsFromPose(resetTarget);
-        pelvisIndependent = true; updatePelvisBtn();
-        statusBadge.textContent = 'Standing upright — Ready!';
-        return true;
-      }
-      if (actionName === 'ragdoll') { activateRagdoll(new THREE.Vector3(0.4, 0.2, 0.3), 'Spine2'); return true; }
-      if (actionName === 'jump_air') {
-        clearRagdoll(); activeAction = null; pelvisIndependent = false; updatePelvisBtn();
-        isAirborne = true; verticalVel = 4.6; peakAirY = targetPose.hipY;
-        easeIntoPose({ ...targetPose, lArmDown: -95, rArmDown: -95, lThighFwd: 25, rThighFwd: 25, lKnee: 45, rKnee: 45 }, 0, 0.08, 0.22);
-        return true;
-      }
-
-      clearRagdoll();
-      if (actionName === 'shake_hand') {
-        pelvisIndependent = false; updatePelvisBtn();
-        activeAction = { type: 'shake_hand', phase: 'approach' };
-        return true;
-      }
-      if (actionName === 'goto_sit_cube') {
-        activeAction = { type: 'goto_sit_cube', targetBody: cubeBody, phase: 'approach', speed: 1.35 };
-        return true;
-      }
-      if (actionName === 'creative_motion' && parsed.creativeMotion) {
-        const cm = parsed.creativeMotion;
-        pelvisIndependent = false; updatePelvisBtn(); activeAction = null;
-        const baseRefName = (cm.baseReference || 'walk').toLowerCase();
-        const catPool = Array.isArray(cm.categoryPool) ? cm.categoryPool.filter(n => MIXAMO_LIBRARY.has(n)) : [];
-        activeCreativeMotion = {
-          baseRefName: MIXAMO_LIBRARY.has(baseRefName) ? baseRefName : findBestAnimByKeywords([baseRefName], 'walk'),
-          mixRefName: cm.mixReference && MIXAMO_LIBRARY.has(cm.mixReference.toLowerCase()) ? cm.mixReference.toLowerCase() : null,
-          mixWeight: safeNum(cm.mixWeight, 0, 0, 1),
-          categoryPool: catPool,
-          speedMult: safeNum(cm.speedMultiplier, 1.0, 0.2, 3.0),
-          moveDir: cm.moveDir === -1 ? -1 : 1,
-          moveInWorld: cm.moveInWorld !== false,
-          styleEffect: cm.styleEffect || '',
-          gestureOverlay: cm.gestureOverlay || null,
-          styleOffsets: cm.styleOffsets || {},
-          oscillations: Array.isArray(cm.oscillations) ? cm.oscillations : [],
-          t: 0
-        };
-        const ref = MIXAMO_LIBRARY.get(activeCreativeMotion.baseRefName) || MIXAMO_LIBRARY.get('walk');
-        easeIntoPose(sampleRefCycleFrame(ref, 0, activeCreativeMotion.styleOffsets, null, 0, activeCreativeMotion.styleEffect, activeCreativeMotion.gestureOverlay), 0, 0.12, 0.35);
-        return true;
-      }
-      if (actionName === 'goto_point' && parsed.moveTo) {
-        activeAction = { type: 'goto_point', x: safeNum(parsed.moveTo.x, 0, -9.5, 9.5), z: safeNum(parsed.moveTo.z, 0, -9.5, 9.5), phase: 'approach', speed: 1.35 };
-        return true;
-      }
-      if (actionName === 'climb_stairs') {
-        activeAction = { type: 'goto_point', x: st.x, z: st.zMin - 0.3, phase: 'approach', speed: 1.35, onArrive: () => { activeAction = { type: 'goto_point', x: st.x, z: st.zMax + 0.5, phase: 'approach', speed: 1.05 }; } };
-        return true;
-      }
-      if (actionName === 'climb_ladder') {
-        activeAction = { type: 'goto_point', x: lad.x, z: lad.z - 0.45, phase: 'approach', speed: 1.35, onArrive: () => { pelvisIndependent = false; updatePelvisBtn(); targetPose.hipYaw = 0; activeAction = { type: 'climb_ladder', t: 0 }; } };
-        return true;
-      }
-      if (actionName === 'jump_fence') {
-        const approachZ = targetPose.hipZ > fnc.z ? fnc.z + 1.0 : fnc.z - 1.0;
-        activeAction = { type: 'goto_point', x: fnc.x, z: approachZ, phase: 'approach', speed: 1.5, onArrive: () => { targetPose.hipYaw = targetPose.hipZ > fnc.z ? 180 : 0; pelvisIndependent = false; updatePelvisBtn(); activeAction = { type: 'jump_fence', t: 0 }; } };
-        return true;
-      }
-      if (actionName === 'goto_kick_ball') { activeAction = { type: 'goto_kick', targetBody: ballBody, phase: 'approach' }; return true; }
-      if (actionName === 'goto_kick_cube') { activeAction = { type: 'goto_kick', targetBody: cubeBody, phase: 'approach' }; return true; }
-      if (actionName === 'goto_pickup_ball') { activeAction = { type: 'goto_pickup', targetBody: ballBody, phase: 'approach' }; return true; }
-      if (actionName === 'goto_pickup_cube') { activeAction = { type: 'goto_pickup', targetBody: cubeBody, phase: 'approach' }; return true; }
-      if (actionName === 'drop_held') { releaseHeldProp(); applyHandPreset('open', targetPose); return true; }
-      if (actionName === 'throw_held' && heldProp) {
+      if (plan.dropHeld) { releaseHeldProp(); applyHandPreset('open', targetPose); }
+      if (plan.throwHeld && heldProp) {
         const b = heldProp.body; releaseHeldProp();
         const f = getFacingVector(targetPose.hipYaw); b.applyImpulse(new CANNON.Vec3(f.x * 8.5, 5.0, f.z * 8.5));
-        applyHandPreset('open', targetPose); easeIntoPose({ ...targetPose, rArmFwd: 105, rElbow: 15 }, 0, 0.1, 0.22);
-        return true;
+        applyHandPreset('open', targetPose);
       }
-      return false;
+
+      if (plan.systemAction && plan.systemAction !== 'none') {
+        if (plan.systemAction === 'get_up') { startGetUp(); return; }
+        if (plan.systemAction === 'stand_up') { resetPoseClean(); return; }
+        if (plan.systemAction === 'ragdoll') { activateRagdoll(new THREE.Vector3(0.4, 0.2, 0.3), 'Spine2'); return; }
+        if (plan.systemAction === 'jump_air') {
+          clearRagdoll(); stopMixerClips(); activePlay = null; activeNav = null;
+          pelvisIndependent = false; updatePelvisBtn();
+          isAirborne = true; verticalVel = 4.6;
+          easeIntoPose({ ...targetPose, lArmDown: -95, rArmDown: -95, lThighFwd: 25, rThighFwd: 25, lKnee: 45, rKnee: 45 });
+          return;
+        }
+      }
+
+      if (plan.moveTo) {
+        const m = plan.moveTo;
+        const namedPos = m.target ? resolveNamedTargetPos(m.target) : null;
+        const tx = namedPos ? namedPos.x : safeNum(m.x, 0, -9.5, 9.5);
+        const tz = namedPos ? namedPos.z : safeNum(m.z, 0, -9.5, 9.5);
+        const walkKey = findAssetFuzzy([m.asset || '', 'walking', 'walk']) || [...ASSET_LIBRARY.keys()][0];
+        if (walkKey) startAssetPlayback({ asset: walkKey, loop: true, moveSpeed: 0 });
+        activeNav = {
+          targetName: m.target || null,
+          targetX: tx,
+          targetZ: tz,
+          stopDist: safeNum(m.stopDistance, 0.55, 0.15, 2.5),
+          moveSpeed: safeNum(m.moveSpeed, 1.35, 0.3, 4.0),
+          onArrivePlan: plan.onArrive ? { playAsset: plan.onArrive } : null
+        };
+        return;
+      }
+
+      const playSpec = plan.playAsset || (plan.asset ? plan : null);
+      if (playSpec) {
+        activeNav = null;
+        if (startAssetPlayback(playSpec)) return;
+      }
+
+      if (plan.pose) {
+        clearRagdoll(); stopMixerClips(); activePlay = null; activeNav = null;
+        const merged = sanitizePose(plan.pose, targetPose);
+        seatedOnSurface = merged.hipY < -0.5;
+        easeIntoPose(merged);
+      }
     }
 
-    // --- Smart Built-in Local Engine (Works even without Gemini API key!) ---
-    function runLocalFallback(text) {
+    function runLocalNoKeyFallback(text) {
       const lower = text.toLowerCase();
+      if (/get up|انهض/.test(lower)) { startGetUp(); return; }
+      if (/^(stand|stand up|reset|idle|قف)$/i.test(lower)) { ragdollActive ? startGetUp() : resetPoseClean(); return; }
+      if (/ragdoll/.test(lower)) { activateRagdoll(new THREE.Vector3(0.3, 0.1, 0.2), 'Spine2'); return; }
 
-      if (/shake.*hand|handshake|صافح/.test(lower)) {
-        executeActionDirective('shake_hand');
-        addLog('Situational IK: Reaching/stepping to shake your hand!', 'msg-bot');
-        return;
-      }
-      if (/get up|انهض|قم من الارض/.test(lower)) {
-        executeActionDirective('get_up');
-        return;
-      }
-      if (/^(stand|stand up|reset|idle|relax|قف)$/i.test(lower)) {
-        executeActionDirective(ragdollActive ? 'get_up' : 'stand_up');
-        return;
-      }
-      if (/^(sit|sit down|اجلس)$/i.test(lower)) {
-        executeActionDirective('goto_sit_cube');
-        addLog('Improvising: Walking to sit on the Blue Cube (cannot sit on empty air!).', 'msg-bot');
-        return;
-      }
-
-      // Check for matching GitHub asset / library clip + style/gesture layering
-      const styleEffect = /robot|روبوت|آلي/.test(lower) ? 'robotic' : '';
-      let gestureOverlay = null;
-      const side = /left|يسار/.test(lower) ? 'left' : 'right';
-      if (/both arms.*(up|lift|rais)|ارفع ذراعيك/.test(lower)) gestureOverlay = { mode: 'lift_both_arms' };
-      else if (/arm.*(up|lift|rais)|lift.*arm|raise.*arm|ارفع يدك|ارفع ذراعك/.test(lower)) gestureOverlay = { mode: 'lift_arm', side };
-      else if (/wave|لوح/.test(lower) && /walk|run|امش|اركض/.test(lower)) gestureOverlay = { mode: 'wave', side };
-      else if (/point|اشر/.test(lower) && /walk|run|امش|اركض/.test(lower)) gestureOverlay = { mode: 'point', side };
-
-      // Talk mixing across built-in & GitHub talk assets
-      if (/talk|speak|chat|تحدث|تكلم/.test(lower)) {
-        const talkPool = getAnimsByCategory('talk');
-        executeActionDirective('creative_motion', {
-          creativeMotion: {
-            baseReference: talkPool[0] || 'talk',
-            categoryPool: talkPool,
-            moveInWorld: false,
-            styleEffect,
-            gestureOverlay
-          }
-        });
-        addLog(`Mixing talking animations (${talkPool.join(', ')}).`, 'msg-bot');
-        return;
-      }
-
-      // Direct match to any GitHub asset / library animation name (e.g. "drunk walk", "happy walk")
-      for (const [animName, animData] of MIXAMO_LIBRARY.entries()) {
-        if (lower.includes(animName) && animName !== 'idle') {
-          executeActionDirective('creative_motion', {
-            creativeMotion: {
-              baseReference: animName,
-              moveInWorld: animData.strideMeters > 0,
-              styleEffect,
-              gestureOverlay
-            }
-          });
-          addLog(`Playing "${animName}"${styleEffect ? ' + ' + styleEffect : ''}${gestureOverlay ? ' + ' + gestureOverlay.mode : ''}.`, 'msg-bot');
+      // Check direct filename/key match in ASSET_LIBRARY
+      for (const [k, entry] of ASSET_LIBRARY.entries()) {
+        if (lower.includes(k) || lower.includes(entry.fileName.toLowerCase())) {
+          startAssetPlayback({ asset: k, loop: true, moveSpeed: entry.rootSpeed || (/walk|run/.test(k) ? 1.25 : 0) });
+          addLog(`Playing asset "${entry.fileName}" (paste Gemini key for AI improvisation & IK!).`, 'msg-bot');
           return;
         }
-      }
-
-      if (/walk|امش/.test(lower)) {
-        const walkAnim = findBestAnimByKeywords(['walk'], 'walk');
-        executeActionDirective('creative_motion', {
-          creativeMotion: { baseReference: walkAnim, moveInWorld: true, styleEffect, gestureOverlay }
-        });
-        addLog(`Walking (${walkAnim})${styleEffect ? ' + ' + styleEffect : ''}${gestureOverlay ? ' + ' + gestureOverlay.mode : ''}.`, 'msg-bot');
-        return;
-      }
-
-      if (/run|sprint|اركض|اجر/.test(lower)) {
-        const runAnim = findBestAnimByKeywords(['run'], 'run');
-        executeActionDirective('creative_motion', {
-          creativeMotion: { baseReference: runAnim, moveInWorld: true, styleEffect, gestureOverlay }
-        });
-        addLog(`Running (${runAnim})${styleEffect ? ' + ' + styleEffect : ''}${gestureOverlay ? ' + ' + gestureOverlay.mode : ''}.`, 'msg-bot');
-        return;
-      }
-
-      for (const [sName, style] of learnedStyles.entries()) {
-        if (lower.includes(sName)) {
-          executeActionDirective('creative_motion', {
-            creativeMotion: { baseReference: style.baseRefName, speedMultiplier: style.speedMult, styleOffsets: style.styleOffsets, styleEffect, gestureOverlay }
-          });
-          return;
-        }
-      }
-      if (learnedMotions.has(lower)) {
-        const m = learnedMotions.get(lower);
-        MIXAMO_LIBRARY.set(lower, { category: classifyAnimCategory(lower), duration: m.duration, loop: m.loop, strideMeters: 0, builtIn: false, frames: m.frames });
-        executeActionDirective('creative_motion', { creativeMotion: { baseReference: lower, moveInWorld: false } });
-        return;
       }
       if (learnedPoses.has(lower)) {
-        clearRagdoll(); activeAction = null; activeCreativeMotion = null; activeRightHandIK = null;
-        seatedOnSurface = lower.includes('floor');
-        easeIntoPose(learnedPoses.get(lower));
-        return;
+        clearRagdoll(); stopMixerClips(); activePlay = null; activeNav = null;
+        easeIntoPose(learnedPoses.get(lower)); return;
       }
-
-      for (const [cName, cInfo] of Object.entries(ARENA_TOOLS.circles)) if (lower.includes(cName)) { executeActionDirective('goto_point', { moveTo: { x: cInfo.x, z: cInfo.z } }); return; }
-      if (/stair|درج/.test(lower)) return executeActionDirective('climb_stairs');
-      if (/ladder|سلم/.test(lower)) return executeActionDirective('climb_ladder');
-      if (/fence|سياج/.test(lower)) return executeActionDirective('jump_fence');
-      if (/jump|اقفز/.test(lower)) return executeActionDirective('jump_air');
-      if (/ragdoll|اسقط/.test(lower)) return executeActionDirective('ragdoll');
-      if (/throw|ارم/.test(lower)) return executeActionDirective('throw_held');
-      if (/drop|اترك/.test(lower)) return executeActionDirective('drop_held');
-      if (/kick.*cube|اركل المكعب/.test(lower)) return executeActionDirective('goto_kick_cube');
-      if (/kick|اركل/.test(lower)) return executeActionDirective('goto_kick_ball');
-      if (/pick.*cube|التقط المكعب/.test(lower)) return executeActionDirective('goto_pickup_cube');
-      if (/pick|التقط/.test(lower)) return executeActionDirective('goto_pickup_ball');
-
-      addLog('Basic engine handled known actions. Paste your Gemini API key on the right for full creative AI control!', 'msg-sys');
+      addLog('Paste your Gemini API key on the right so AI can pick FBX assets, improvise gestures & apply IK!', 'msg-sys');
     }
 
     async function runUserInput(rawText) {
       const text = rawText.trim(); if (!text) return;
       addLog('You: ' + text, 'msg-user');
-      if (!geminiKeyInput.value.trim()) { runLocalFallback(text); return; }
+      if (!geminiKeyInput.value.trim()) { runLocalNoKeyFallback(text); return; }
 
       sendBtn.disabled = true;
       try {
         const { parsed, modelUsed } = await askGeminiWithFallback(text);
-        if (typeof parsed.pelvisIndependent === 'boolean') { pelvisIndependent = parsed.pelvisIndependent; updatePelvisBtn(); }
-
-        const didAction = executeActionDirective(parsed.action, parsed);
-        if (!didAction) {
-          clearRagdoll(); activeAction = null; activeCreativeMotion = null; activeRightHandIK = null;
-          const merged = sanitizePose({ ...(parsed.pose || {}), oscillations: parsed.oscillations || [] }, targetPose);
-          seatedOnSurface = merged.hipY < -0.5;
-          easeIntoPose(merged);
-        }
+        executeGeminiPlan(parsed);
 
         chatHistory.push({ role: 'user', parts: [{ text }] });
         chatHistory.push({ role: 'model', parts: [{ text: JSON.stringify(parsed) }] });
 
         if (parsed.learnedRule && parsed.learnedRule.trim()) {
           appendTrainingLine(parsed.learnedRule.trim());
-          addLog(`[${modelUsed}] ${parsed.reply || 'Done.'} (Saved -> bot_training.txt)`, 'msg-bot');
+          addLog(`[${modelUsed}] ${parsed.reply || 'Done.'} (Learned -> bot_training.txt)`, 'msg-bot');
         } else {
           addLog(`[${modelUsed}] ${parsed.reply || 'Done.'}`, 'msg-bot');
         }
       } catch (err) {
-        statusBadge.textContent = 'Gemini Error — running local fallback';
+        statusBadge.textContent = 'Gemini Error';
         addLog('Gemini error: ' + err.message, 'msg-err');
-        runLocalFallback(text);
       } finally {
         sendBtn.disabled = false;
       }
@@ -2834,25 +2566,19 @@ ${trainingEditor.value}
     // --- UI Actions ---
     document.getElementById('btnHitBot').onclick = () => {
       const f = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
-      const hitDir = new THREE.Vector3(-f.x * 2.6 + (Math.random() - 0.5) * 1.4, 0.7, -f.z * 2.6 + (Math.random() - 0.5) * 1.4);
       addLog('Physics: Heavy shove applied to torso!', 'msg-sys');
-      activateRagdoll(hitDir, 'Spine2');
+      activateRagdoll(new THREE.Vector3(-f.x * 2.6 + (Math.random() - 0.5) * 1.2, 0.7, -f.z * 2.6 + (Math.random() - 0.5) * 1.2), 'Spine2');
     };
-
     document.getElementById('btnThrowAtBot').onclick = () => {
       releaseHeldProp();
       const f = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
-      const startX = targetPose.hipX + f.x * 2.2, startZ = targetPose.hipZ + f.z * 2.2;
-      const startY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) + 1.25;
-      ballBody.position.set(startX, startY, startZ);
-      ballBody.velocity.set(-f.x * 7.8, 1.4, -f.z * 7.8);
-      ballBody.angularVelocity.set(0, 0, 0);
+      ballBody.position.set(targetPose.hipX + f.x * 2.2, getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) + 1.25, targetPose.hipZ + f.z * 2.2);
+      ballBody.velocity.set(-f.x * 7.8, 1.4, -f.z * 7.8); ballBody.angularVelocity.set(0, 0, 0);
       addLog('Physics: Ball launched at bot!', 'msg-sys');
     };
-
     document.getElementById('btnRagdoll').onclick = () => activateRagdoll(new THREE.Vector3(0.3, 0.1, 0.2), 'Spine2');
-    document.getElementById('getUpBtn').onclick = () => executeActionDirective('get_up');
-    document.getElementById('standUpBtn').onclick = () => executeActionDirective('stand_up');
+    document.getElementById('getUpBtn').onclick = startGetUp;
+    document.getElementById('standUpBtn').onclick = resetPoseClean;
 
     document.getElementById('saveIkPoseBtn').onclick = () => {
       const name = prompt('Name this pose to save into bot_training.txt:', 'custom pose');
@@ -2893,7 +2619,7 @@ ${trainingEditor.value}
         trainingEditor.value = text; parseTrainingText(text);
         if (ignoreLocal) localStorage.removeItem(STORAGE_KEY);
       } catch {
-        const fallback = `Pose "relax": lArmDown 72, rArmDown 72, lElbow 14, rElbow 14.`;
+        const fallback = `# Gemini Training Brain\n# Examples of rules & learned preferences:\n# Rule: For casual walk, prefer walking.fbx over happy walk.fbx.\n# Rule: When picking up objects, walk near the object, play pickup.fbx with rightArm IK grabAt 0.52.\n# Rule: For handshake, if user is far walk near user_hand first, else play hand_shake.fbx with rightArm IK.`;
         trainingEditor.value = fallback; parseTrainingText(fallback);
       }
     }
@@ -2950,8 +2676,7 @@ ${trainingEditor.value}
         XBOT_URLS[urlIdx],
         (gltf) => {
           initSkeleton(gltf.scene);
-          if (learnedPoses.has('relax')) Object.assign(targetPose, sanitizePose(learnedPoses.get('relax')));
-          statusBadge.textContent = 'Ready — Built-in Basics + Real Physics + Camera Head-Follow';
+          statusBadge.textContent = 'Ready — Scanning GitHub assets/ for FBX animations...';
           scanRepoAssets();
         },
         undefined,
@@ -2962,3 +2687,4 @@ ${trainingEditor.value}
   </script>
 </body>
 </html>
+
