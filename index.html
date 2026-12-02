@@ -202,7 +202,7 @@
         <button id="sendBtn" class="primary" type="submit">Send</button>
       </form>
       <div class="barHint">
-        <span id="brainIndicator">Brain: Built-in + GitHub FBX Engine</span>
+        <span id="brainIndicator">Brain: GitHub / Local Animation Assets</span>
         <span>Drag colored IK spheres directly on body!</span>
       </div>
     </div>
@@ -261,16 +261,11 @@
     </details>
 
     <details open>
-      <summary>Real Physics, Built-in Basics &amp; Finger Controls</summary>
+      <summary>Real Physics &amp; Finger Controls</summary>
       <div class="row" style="margin-top:7px;">
         <button type="button" id="btnHitBot" class="warn">Hit / Shove Bot</button>
         <button type="button" id="btnThrowAtBot" class="warn">Throw Ball at Bot</button>
         <button type="button" id="btnRagdoll" class="warn">Ragdoll</button>
-        <button type="button" id="btnBasicWalk">Walk</button>
-        <button type="button" id="btnBasicRun">Run</button>
-        <button type="button" id="btnBasicJump">Jump</button>
-        <button type="button" id="btnBasicTalk">Talk</button>
-        <button type="button" id="btnBasicShake">Shake Hand</button>
         <button type="button" data-hand="open">Open Hands</button>
         <button type="button" data-hand="fist">Fists</button>
         <button type="button" data-hand="point">Point</button>
@@ -324,12 +319,6 @@
       'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb',
       'https://cdn.jsdelivr.net/gh/mrdoob/three.js@dev/examples/models/gltf/Xbot.glb',
       'https://threejs.org/examples/models/gltf/Xbot.glb'
-    ];
-    // Xbot.glb can be distributed without embedded clips. These public sample rigs
-    // supply real Mixamo-compatible animations without requiring a user's GitHub repo.
-    const BUILTIN_ANIMATION_SOURCES = [
-      { name: 'Soldier', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Soldier.glb' },
-      { name: 'RobotExpressive', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb' }
     ];
     const STORAGE_KEY = 'xbot_bot_training_txt_v9';
     const GEMINI_KEY_STORAGE = 'xbot_gemini_api_key_v1';
@@ -407,7 +396,7 @@
     let lastImpactTime = 0;
 
     let activePlay = null;     // FBX playback + AI overrides + IK touches
-    let activeProcPlay = null; // Fallback procedural cycle if no matching FBX asset yet
+    let activeProcPlay = null; // Kept null for compatibility; animation playback is asset-only.
     let activeNav = null;
     let getUpAnim = null;
     let pelvisIndependent = true;
@@ -447,7 +436,7 @@
 
     function updateBrainIndicator() {
       const hasKey = Boolean(geminiKeyInput.value.trim());
-      brainIndicator.textContent = hasKey ? `Brain: Gemini (${getSelectedModel()})` : `Brain: Built-in + GitHub FBX (paste Gemini key for AI)`;
+      brainIndicator.textContent = hasKey ? `Brain: Gemini (${getSelectedModel()})` : `Brain: GitHub / Local Assets (paste Gemini key for AI)`;
       brainIndicator.style.color = hasKey ? 'var(--ok)' : 'var(--warn)';
     }
     geminiKeyInput.addEventListener('input', () => { localStorage.setItem(GEMINI_KEY_STORAGE, geminiKeyInput.value.trim()); updateBrainIndicator(); });
@@ -1312,61 +1301,6 @@
       animMode: 'idle', oscillations: []
     };
 
-    // Built-in Basic Fallback Cycles (used ONLY when no matching GitHub FBX asset is loaded yet!)
-    const BUILTIN_CYCLES = {
-      walk: {
-        duration: 1.0, loop: true, strideMeters: 1.25,
-        frames: [
-          { lThighFwd: 24, lKnee: 8, rThighFwd: -18, rKnee: 18, lArmFwd: -18, rArmFwd: 20, lArmDown: 70, rArmDown: 70, lElbow: 20, rElbow: 20, torsoYaw: 5, hipY: 0 },
-          { lThighFwd: 4, lKnee: 14, rThighFwd: 10, rKnee: 46, lArmFwd: 2, rArmFwd: -2, lArmDown: 70, rArmDown: 70, lElbow: 24, rElbow: 24, torsoYaw: 0, hipY: -0.025 },
-          { lThighFwd: -18, lKnee: 18, rThighFwd: 24, rKnee: 8, lArmFwd: 20, rArmFwd: -18, lArmDown: 70, rArmDown: 70, lElbow: 20, rElbow: 20, torsoYaw: -5, hipY: 0 },
-          { lThighFwd: 10, lKnee: 46, rThighFwd: 4, rKnee: 14, lArmFwd: -2, rArmFwd: 2, lArmDown: 70, rArmDown: 70, lElbow: 24, rElbow: 24, torsoYaw: 0, hipY: -0.025 }
-        ]
-      },
-      run: {
-        duration: 0.64, loop: true, strideMeters: 2.35,
-        frames: [
-          { lThighFwd: 46, lKnee: 35, rThighFwd: -32, rKnee: 55, lArmFwd: -36, rArmFwd: 44, lArmDown: 66, rArmDown: 66, lElbow: 92, rElbow: 92, torsoPitch: 14, hipY: 0.04 },
-          { lThighFwd: 8, lKnee: 22, rThighFwd: 22, rKnee: 95, lArmFwd: 6, rArmFwd: -6, lArmDown: 66, rArmDown: 66, lElbow: 90, rElbow: 90, torsoPitch: 14, hipY: -0.02 },
-          { lThighFwd: -32, lKnee: 55, rThighFwd: 46, rKnee: 35, lArmFwd: 44, rArmFwd: -36, lArmDown: 66, rArmDown: 66, lElbow: 92, rElbow: 92, torsoPitch: 14, hipY: 0.04 },
-          { lThighFwd: 22, lKnee: 95, rThighFwd: 8, rKnee: 22, lArmFwd: -6, rArmFwd: 6, lArmDown: 66, rArmDown: 66, lElbow: 90, rElbow: 90, torsoPitch: 14, hipY: -0.02 }
-        ]
-      },
-      talk: {
-        duration: 1.7, loop: true, strideMeters: 0,
-        frames: [
-          { torsoPitch: 4, torsoYaw: -6, headPitch: -3, headYaw: 5, lArmDown: 56, lArmFwd: 42, lElbow: 88, rArmDown: 52, rArmFwd: 56, rElbow: 68 },
-          { torsoPitch: 6, torsoYaw: 8, headPitch: 4, headYaw: -5, lArmDown: 48, lArmFwd: 62, lElbow: 62, rArmDown: 56, rArmFwd: 44, rElbow: 92 }
-        ]
-      },
-      handshake: {
-        duration: 1.1, loop: true, strideMeters: 0,
-        frames: [
-          { torsoPitch: 6, rArmDown: 48, rArmFwd: 82, rArmTwist: -40, rElbow: 36, rThumbCurl: 35, rIndexCurl: 40, rMiddleCurl: 40, rRingCurl: 45, rPinkyCurl: 45 },
-          { torsoPitch: 6, rArmDown: 58, rArmFwd: 78, rArmTwist: -40, rElbow: 44, rThumbCurl: 35, rIndexCurl: 40, rMiddleCurl: 40, rRingCurl: 45, rPinkyCurl: 45 }
-        ]
-      }
-    };
-
-    function sampleBuiltinCycle(name, t, styleEffect = '', boneOverrides = null) {
-      const cyc = BUILTIN_CYCLES[name] || BUILTIN_CYCLES.walk;
-      const dur = cyc.duration, frames = cyc.frames, n = frames.length;
-      let effT = t;
-      if (styleEffect === 'robotic') {
-        const stepDur = dur / 6, idx = Math.floor(t / stepDur), frac = (t % stepDur) / stepDur;
-        effT = (idx + THREE.MathUtils.smoothstep(Math.min(1, frac / 0.42), 0, 1)) * stepDur;
-      }
-      const prog = ((effT % dur) / dur) * n, i0 = Math.floor(prog) % n, i1 = (i0 + 1) % n, frac = prog - Math.floor(prog);
-      const out = { ...DEFAULT_POSE };
-      for (const k of Object.keys(JOINT_LIMITS)) {
-        if (k === 'hipX' || k === 'hipZ' || k === 'hipYaw') continue;
-        out[k] = THREE.MathUtils.lerp(frames[i0][k] ?? DEFAULT_POSE[k], frames[i1][k] ?? DEFAULT_POSE[k], frac);
-      }
-      if (styleEffect === 'robotic') { out.lElbow = Math.max(out.lElbow, 85); out.rElbow = Math.max(out.rElbow, 85); out.torsoPitch *= 0.25; }
-      if (boneOverrides) for (const [k, v] of Object.entries(boneOverrides)) if (JOINT_LIMITS[k] && typeof v === 'number') out[k] = v;
-      return out;
-    }
-
     function safeNum(val, fallback, min = -180, max = 180) {
       let n = typeof val === 'number' ? val : parseFloat(val);
       if (!Number.isFinite(n)) n = fallback;
@@ -1710,7 +1644,7 @@
     renderer.domElement.addEventListener('pointerup', endDrag);
     renderer.domElement.addEventListener('pointercancel', endDrag);
 
-    // --- FBX Asset Playback + Built-in Fallback Animation ---
+    // --- User Asset Playback (asset clips only) ---
     function findAssetFuzzy(keywords) {
       for (const kw of keywords) {
         if (!kw) continue;
@@ -1779,25 +1713,9 @@
         return true;
       }
 
-      // Fallback procedural animation if no matching GitHub FBX asset is loaded yet
-      const req = String(plan.asset || '').toLowerCase();
-      const procKey = req.includes('run') ? 'run' : (req.includes('talk') ? 'talk' : (req.includes('shake') ? 'handshake' : (req.includes('walk') ? 'walk' : null)));
-      if (!procKey) return false;
-
-      clearRagdoll(); stopMixerClips(); getUpAnim = null; seatedOnSurface = false; activePlay = null;
-      pelvisIndependent = false; updatePelvisBtn();
-      const cyc = BUILTIN_CYCLES[procKey];
-      activeProcPlay = {
-        procKey, t: 0, duration: cyc.duration, loop: plan.loop !== false,
-        speedMult: safeNum(plan.speedMultiplier, 1.0, 0.15, 3.0),
-        moveSpeed: plan.moveSpeed !== undefined ? safeNum(plan.moveSpeed, 0, -4, 5) : (cyc.strideMeters || 0),
-        moveDir: plan.moveDir === -1 ? -1 : 1,
-        styleEffect: plan.styleEffect || '',
-        boneOverrides: plan.boneOverrides || null,
-        ikTargets: Array.isArray(plan.ikTargets) ? plan.ikTargets : [],
-        grabbedFlags: {}
-      };
-      return true;
+      // Asset-only policy: never synthesize or substitute a non-asset animation.
+      addLog(`Animation asset not found: "${plan.asset || 'requested clip'}". Load the matching .fbx/.glb asset first.`, 'msg-err');
+      return false;
     }
 
     function getFacingVector(yawDeg) {
@@ -1995,22 +1913,6 @@
         }
       }
 
-      if (activeProcPlay) {
-        const pp = activeProcPlay;
-        pp.t += dt * pp.speedMult;
-        const samp = sampleBuiltinCycle(pp.procKey, pp.t, pp.styleEffect, pp.boneOverrides);
-        for (const k of Object.keys(JOINT_LIMITS)) if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw') targetPose[k] = samp[k];
-        if (pp.moveSpeed && !activeNav) {
-          const facing = getFacingVector(targetPose.hipYaw);
-          targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + facing.x * pp.moveDir * pp.moveSpeed * dt, -9.6, 9.6);
-          targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + facing.z * pp.moveDir * pp.moveSpeed * dt, -9.6, 9.6);
-          targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) + (samp.hipY || 0);
-        }
-        if (!pp.loop && pp.t >= pp.duration) {
-          activeProcPlay = null; updateFootAnchorsFromPose(targetPose); pelvisIndependent = true; updatePelvisBtn();
-          easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
-        }
-      }
     }
 
     // --- Render Pose ---
@@ -2253,7 +2155,7 @@
     function refreshAssetUI() {
       const entries = [...ASSET_LIBRARY.values()];
       if (entries.length === 0) {
-        assetLibList.textContent = 'No GitHub FBX assets loaded yet (built-in fallback walk/run/jump/talk/handshake ready). Enter owner/repo or click Load Local .fbx/.glb.';
+        assetLibList.textContent = 'No animation assets loaded. Load .fbx/.glb files from your GitHub repository or local device.';
         assetQuickBtns.innerHTML = '';
         return;
       }
@@ -2305,35 +2207,6 @@
           );
         }
       });
-    }
-
-    async function loadBuiltinAnimationLibrary() {
-      if (!modelRoot || !charBasis) return 0;
-      let added = 0;
-      for (const source of BUILTIN_ANIMATION_SOURCES) {
-        try {
-          const gltf = await new Promise((resolve, reject) => {
-            new GLTFLoader().load(source.url, resolve, undefined, reject);
-          });
-          const clips = Array.isArray(gltf.animations) ? gltf.animations : [];
-          for (const clip of clips) {
-            const ret = retargetClipToActiveModel(gltf.scene, clip);
-            if (!ret || !ret.clip || !ret.clip.tracks.length) continue;
-            const key = `${source.name} ${clip.name}`.replace(/[_-]+/g, ' ').trim().toLowerCase();
-            ASSET_LIBRARY.set(key, {
-              key, fileName: `${source.name} - ${clip.name}`,
-              rawObj: gltf.scene, rawClip: clip, ...ret
-            });
-            added++;
-          }
-          addLog(`${source.name}: ${clips.length} clips found, ${added} total retargeted so far.`, 'msg-sys');
-        } catch (err) {
-          addLog(`${source.name} animation source failed: ${err?.message || err}`, 'msg-err');
-        }
-      }
-      refreshAssetUI();
-      if (added) addLog(`Built-in animation library ready: ${added} real retargeted clips.`, 'msg-bot');
-      return added;
     }
 
     async function scanRepoAssets() {
@@ -2411,7 +2284,7 @@
         addLog(`Retargeted ${loaded.length} asset(s): ${loaded.join(', ')}`, 'msg-bot');
         statusBadge.textContent = `Ready — ${loaded.length} GitHub FBX asset(s) retargeted + IK active`;
       } else {
-        statusBadge.textContent = 'Ready — Built-in animations + IK joints active';
+        statusBadge.textContent = 'Ready — waiting for animation assets; IK joints active';
       }
       refreshAssetUI();
     }
@@ -2514,20 +2387,20 @@
       finally { autoTrainRefBtn.disabled = false; }
     };
 
-    // --- Gemini Brain: Orchestrates GitHub FBX Assets + AI Creativity + Smart IK ---
+    // --- Gemini Brain: Orchestrates User Animation Assets + AI Creativity + Smart IK ---
     function buildSystemPrompt() {
       const facing = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
       const userDist = Math.hypot(userHandMesh.position.x - targetPose.hipX, userHandMesh.position.z - targetPose.hipZ);
       const assetCatalog = [...ASSET_LIBRARY.values()].map(a =>
         `- "${a.fileName}" (key="${a.key}", dur=${a.duration.toFixed(2)}s, rootMoveSpeed=${a.rootSpeed.toFixed(2)}m/s)`
-      ).join('\n') || '(No external GitHub FBX loaded yet — fallback built-ins available: "walk", "run", "talk", "handshake")';
+      ).join('\n') || '(No animation assets loaded. Do not invent or substitute animation clips.)';
 
       return `You are the AI brain of a 3D humanoid robot in a 22m x 22m physics arena.
 YOUR CORE PRINCIPLE:
 Command Result = GitHub FBX Assets (from assets/ below) + Your AI Creativity + Smart Edits (IK Targets, Bone Overrides, Style Effects, Mixing, Navigation)!
-Always prefer matching .fbx files from the GitHub assets list when available, and enhance/edit them intelligently!
+Use ONLY the exact animation clips listed below from the user's GitHub/local assets. Never invent, synthesize, substitute, or fetch other animation clips. If no matching asset exists, clearly tell the user the asset is missing.
 
-### AVAILABLE GITHUB REPOSITORY ASSETS (assets/):
+### ONLY AVAILABLE USER-PROVIDED ANIMATION ASSETS:
 ${assetCatalog}
 
 ### USER'S TRAINING BRAIN (bot_training.txt):
@@ -2714,9 +2587,12 @@ ${trainingEditor.value}
         }
       }
 
-      if (/walk/.test(lower)) { startAssetPlayback({ asset: findAssetFuzzy(['walking', 'walk']) || 'walk', loop: true, moveSpeed: 1.25, styleEffect, boneOverrides }); return; }
-      if (/run/.test(lower)) { startAssetPlayback({ asset: findAssetFuzzy(['running', 'run']) || 'run', loop: true, moveSpeed: 2.35, styleEffect, boneOverrides }); return; }
-      if (/talk/.test(lower)) { startAssetPlayback({ asset: findAssetFuzzy(['talk']) || 'talk', loop: true, moveSpeed: 0, styleEffect, boneOverrides }); return; }
+      if (/walk|run|talk|dance|death|thumb|headshake|shake/.test(lower)) {
+        const requested = findAssetFuzzy([lower, ...lower.split(/\s+/)]);
+        if (requested) startAssetPlayback({ asset: requested, loop: true, styleEffect, boneOverrides });
+        else addLog(`No matching animation asset for: ${text}. Load the corresponding .fbx/.glb clip first.`, 'msg-err');
+        return;
+      }
 
       if (learnedPoses.has(lower)) {
         clearRagdoll(); stopMixerClips(); activePlay = null; activeProcPlay = null; activeNav = null;
@@ -2767,11 +2643,6 @@ ${trainingEditor.value}
       addLog('Physics: Ball launched at bot!', 'msg-sys');
     };
     document.getElementById('btnRagdoll').onclick = () => activateRagdoll(new THREE.Vector3(0.3, 0.1, 0.2), 'Spine2');
-    document.getElementById('btnBasicWalk').onclick = () => runLocalNoKeyFallback('walk');
-    document.getElementById('btnBasicRun').onclick = () => runLocalNoKeyFallback('run');
-    document.getElementById('btnBasicJump').onclick = () => runLocalNoKeyFallback('jump');
-    document.getElementById('btnBasicTalk').onclick = () => runLocalNoKeyFallback('talk');
-    document.getElementById('btnBasicShake').onclick = () => runLocalNoKeyFallback('shake my hand');
     document.getElementById('getUpBtn').onclick = startGetUp;
     document.getElementById('standUpBtn').onclick = resetPoseClean;
 
@@ -2913,10 +2784,7 @@ ${trainingEditor.value}
             }
             refreshAssetUI();
             addLog(`Xbot model loaded. Embedded clips registered: ${embeddedClips.length}.`, 'msg-sys');
-            const bundledCount = await loadBuiltinAnimationLibrary();
-            if (!bundledCount) {
-              addLog('External animation downloads were unavailable. Built-in procedural Walk/Run/Jump/Talk/Handshake remain available.', 'msg-sys');
-            }
+            addLog('Only clips embedded in Xbot or loaded from your GitHub/local assets will be available.', 'msg-sys');
             statusBadge.textContent = `Xbot ready — ${Object.keys(bones).length} bones, ${Object.keys(ikHandles).filter(k => ikHandles[k].visible).length} IK joints, ${ASSET_LIBRARY.size} animation clips`;
             await scanRepoAssets();
           } catch (err) {
