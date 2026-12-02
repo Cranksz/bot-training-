@@ -321,9 +321,15 @@
     import * as CANNON from 'cannon-es';
 
     const XBOT_URLS = [
-      'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Xbot.glb',
       'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb',
+      'https://cdn.jsdelivr.net/gh/mrdoob/three.js@dev/examples/models/gltf/Xbot.glb',
       'https://threejs.org/examples/models/gltf/Xbot.glb'
+    ];
+    // Xbot.glb can be distributed without embedded clips. These public sample rigs
+    // supply real Mixamo-compatible animations without requiring a user's GitHub repo.
+    const BUILTIN_ANIMATION_SOURCES = [
+      { name: 'Soldier', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Soldier.glb' },
+      { name: 'RobotExpressive', url: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb' }
     ];
     const STORAGE_KEY = 'xbot_bot_training_txt_v9';
     const GEMINI_KEY_STORAGE = 'xbot_gemini_api_key_v1';
@@ -363,6 +369,11 @@
     window.addEventListener('error', (e) => {
       statusBadge.textContent = 'Runtime error: ' + e.message;
       addLog('Error: ' + e.message, 'msg-err');
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      const message = e.reason?.message || String(e.reason || 'Unknown async error');
+      statusBadge.textContent = 'Async error: ' + message;
+      addLog('Async error: ' + message, 'msg-err');
     });
 
     // --- Auto-detect GitHub repo ---
@@ -956,11 +967,19 @@
     }
 
     function findBoneSmart(root, aliases) {
-      const allBones = []; root.traverse(o => { if (o.isBone) allBones.push(o); });
+      const allBones = [];
+      root.traverse(o => { if (o.isBone) allBones.push(o); });
+      const normalize = (name) => String(name || '')
+        .replace(/^mixamorig\d*[:_]?/i, '')
+        .replace(/^armature[:_]?/i, '')
+        .replace(/[^a-z0-9]/gi, '')
+        .toLowerCase();
+      const normalizedBones = allBones.map(b => ({ bone: b, name: normalize(b.name) }));
       for (const alias of aliases) {
-        const la = alias.toLowerCase();
-        const m = allBones.find(b => { const c = b.name.replace(/^mixamorig\d*[:_]?/i, '').toLowerCase(); return c === la || c.endsWith(la); });
-        if (m) return m;
+        const wanted = normalize(alias);
+        const match = normalizedBones.find(x => x.name === wanted) ||
+          normalizedBones.find(x => x.name.endsWith(wanted));
+        if (match) return match.bone;
       }
       return null;
     }
@@ -1118,6 +1137,7 @@
     }
 
     function initSkeleton(gltfScene) {
+      if (!gltfScene || !gltfScene.isObject3D) throw new Error('The GLB did not contain a valid 3D scene.');
       clearRagdoll();
       stopMixerClips();
       if (skelHelper) { scene.remove(skelHelper); skelHelper = null; }
@@ -1129,7 +1149,11 @@
       modelRoot.traverse((o) => { o.frustumCulled = false; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.visible = true; } });
       modelRoot.updateMatrixWorld(true);
       const rawBox = new THREE.Box3().setFromObject(modelRoot);
-      modelRoot.scale.multiplyScalar(1.75 / Math.max(0.1, rawBox.max.y - rawBox.min.y));
+      const rawSize = rawBox.getSize(new THREE.Vector3());
+      if (rawBox.isEmpty() || !Number.isFinite(rawSize.y) || rawSize.y < 0.05) {
+        throw new Error('The GLB contains no visible mesh bounds.');
+      }
+      modelRoot.scale.multiplyScalar(1.75 / Math.max(0.1, rawSize.y));
       scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(modelRoot);
       modelRoot.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
@@ -1138,6 +1162,12 @@
       for (const [key, aliases] of Object.entries(BONE_ALIASES)) {
         const b = findBoneSmart(modelRoot, aliases);
         if (b) { bones[key] = b; restData[key] = recordBoneRest(b); }
+      }
+      const requiredBones = ['Hips','Head','LeftArm','RightArm','LeftForeArm','RightForeArm',
+        'LeftHand','RightHand','LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot'];
+      const missingBones = requiredBones.filter(name => !bones[name]);
+      if (!bones.Hips || !bones.Head || missingBones.length > 5) {
+        throw new Error('Humanoid skeleton mapping failed. Missing bones: ' + missingBones.join(', '));
       }
 
       skelHelper = new THREE.SkeletonHelper(modelRoot);
@@ -1231,10 +1261,18 @@
       }
 
       // Immediately snap IK joint handle spheres onto the loaded skeleton!
+      ikGroup.visible = ikEnabled;
+      let visibleIK = 0;
       for (const cfg of IK_CONFIG) {
-        if (bones[cfg.id] && ikHandles[cfg.id]) bones[cfg.id].getWorldPosition(ikHandles[cfg.id].position);
+        const handle = ikHandles[cfg.id], bone = bones[cfg.id];
+        if (handle) {
+          handle.visible = Boolean(ikEnabled && bone);
+          if (bone) { bone.getWorldPosition(handle.position); visibleIK++; }
+        }
       }
-      addLog(`Skeleton ready: ${Object.keys(bones).length} bones mapped, ${IK_CONFIG.length} IK joint handles active.`, 'msg-bot');
+      modelRoot.updateMatrixWorld(true);
+      addLog(`Skeleton ready: ${Object.keys(bones).length} bones mapped; ${visibleIK}/${IK_CONFIG.length} IK handles connected.`, 'msg-bot');
+      if (visibleIK < 6) addLog('Warning: fewer than six IK joints mapped; check the model rig.', 'msg-err');
     }
 
     function isFiniteQuat(q) { return q && Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z) && Number.isFinite(q.w) && q.lengthSq() > 1e-8; }
@@ -2112,8 +2150,7 @@
         }
 
         if (activeProcPlay?.ikTargets?.length) {
-          processIKTouches(activeProcPlay.ikTargets, Math.min(1, (activeProcPlay.t % active
-ProcPlay.duration) / Math.max(0.1, activeProcPlay.duration)), activeProcPlay.grabbedFlags);
+          processIKTouches(activeProcPlay.ikTargets, Math.min(1, (activeProcPlay.t % activeProcPlay.duration) / Math.max(0.1, activeProcPlay.duration)), activeProcPlay.grabbedFlags);
         }
       }
 
@@ -2153,7 +2190,11 @@ ProcPlay.duration) / Math.max(0.1, activeProcPlay.duration)), activeProcPlay.gra
       facingArrow.setDirection(facingVecNow);
 
       for (const cfg of IK_CONFIG) {
-        if (bones[cfg.id] && ikHandles[cfg.id]) bones[cfg.id].getWorldPosition(ikHandles[cfg.id].position);
+        const handle = ikHandles[cfg.id], bone = bones[cfg.id];
+        if (handle) {
+          handle.visible = Boolean(ikEnabled && bone);
+          if (bone) bone.getWorldPosition(handle.position);
+        }
       }
 
       for (const c of COLLIDER_BONES) {
@@ -2262,6 +2303,35 @@ ProcPlay.duration) / Math.max(0.1, activeProcPlay.duration)), activeProcPlay.gra
           );
         }
       });
+    }
+
+    async function loadBuiltinAnimationLibrary() {
+      if (!modelRoot || !charBasis) return 0;
+      let added = 0;
+      for (const source of BUILTIN_ANIMATION_SOURCES) {
+        try {
+          const gltf = await new Promise((resolve, reject) => {
+            new GLTFLoader().load(source.url, resolve, undefined, reject);
+          });
+          const clips = Array.isArray(gltf.animations) ? gltf.animations : [];
+          for (const clip of clips) {
+            const ret = retargetClipToActiveModel(gltf.scene, clip);
+            if (!ret || !ret.clip || !ret.clip.tracks.length) continue;
+            const key = `${source.name} ${clip.name}`.replace(/[_-]+/g, ' ').trim().toLowerCase();
+            ASSET_LIBRARY.set(key, {
+              key, fileName: `${source.name} - ${clip.name}`,
+              rawObj: gltf.scene, rawClip: clip, ...ret
+            });
+            added++;
+          }
+          addLog(`${source.name}: ${clips.length} clips found, ${added} total retargeted so far.`, 'msg-sys');
+        } catch (err) {
+          addLog(`${source.name} animation source failed: ${err?.message || err}`, 'msg-err');
+        }
+      }
+      refreshAssetUI();
+      if (added) addLog(`Built-in animation library ready: ${added} real retargeted clips.`, 'msg-bot');
+      return added;
     }
 
     async function scanRepoAssets() {
@@ -2724,12 +2794,29 @@ ${trainingEditor.value}
     modelFileInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0]; if (!file) return;
       const url = URL.createObjectURL(file), isFbx = /\.fbx$/i.test(file.name);
-      const onLoad = (obj) => {
-        initSkeleton(obj); Object.assign(targetPose, sanitizePose(DEFAULT_POSE)); URL.revokeObjectURL(url);
-        statusBadge.textContent = `Loaded: ${file.name}`; addLog(`Loaded model: ${file.name}`, 'msg-bot');
+      const onLoad = (obj, clips = []) => {
+        try {
+          initSkeleton(obj);
+          Object.assign(targetPose, sanitizePose(DEFAULT_POSE));
+          if (clips.length) {
+            for (const clip of clips) {
+              const key = clip.name.toLowerCase().replace(/[_-]+/g, ' ').trim();
+              ASSET_LIBRARY.set(key, { key, fileName: `${file.name} - ${clip.name}`, rawObj: obj,
+                rawClip: clip, clip, duration: clip.duration, mappedBones: Object.keys(bones).length,
+                rootDispMeters: 0, rootSpeed: 0, hipYCurve: [] });
+            }
+            refreshAssetUI();
+          }
+          URL.revokeObjectURL(url);
+          statusBadge.textContent = `Loaded: ${file.name} — ${Object.keys(bones).length} bones`;
+          addLog(`Loaded model: ${file.name}; embedded clips: ${clips.length}.`, 'msg-bot');
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          addLog('Model initialization failed: ' + err.message, 'msg-err');
+        }
       };
-      if (isFbx) new FBXLoader().load(url, onLoad, undefined, (err) => addLog('FBX error: ' + err.message, 'msg-err'));
-      else new GLTFLoader().load(url, (g) => onLoad(g.scene), undefined, (err) => addLog('GLB error: ' + err.message, 'msg-err'));
+      if (isFbx) new FBXLoader().load(url, obj => onLoad(obj, obj.animations || []), undefined, err => addLog('FBX error: ' + err.message, 'msg-err'));
+      else new GLTFLoader().load(url, g => onLoad(g.scene, g.animations || []), undefined, err => addLog('GLB error: ' + err.message, 'msg-err'));
     });
 
     async function loadTrainingFromRepo(ignoreLocal = false) {
@@ -2793,20 +2880,48 @@ ${trainingEditor.value}
 
     loadTrainingFromRepo(false);
     function loadDefaultXbot(urlIdx = 0) {
-      if (urlIdx >= XBOT_URLS.length) { statusBadge.textContent = 'Default CDN unreachable — click "Load Model"'; return; }
+      if (urlIdx >= XBOT_URLS.length) {
+        statusBadge.textContent = 'Xbot download failed — use Load Model for a local character.';
+        addLog('All default Xbot model URLs failed. Check internet access or load a local GLB.', 'msg-err');
+        return;
+      }
       statusBadge.textContent = `Loading Xbot.glb (${urlIdx + 1}/${XBOT_URLS.length})...`;
+      addLog(`Trying Xbot model source ${urlIdx + 1}/${XBOT_URLS.length}...`, 'msg-sys');
       new GLTFLoader().load(
         XBOT_URLS[urlIdx],
-        (gltf) => {
-          initSkeleton(gltf.scene);
-          statusBadge.textContent = 'Ready — Scanning GitHub assets/...';
-          scanRepoAssets();
+        async (gltf) => {
+          try {
+            initSkeleton(gltf.scene);
+            const embeddedClips = Array.isArray(gltf.animations) ? gltf.animations : [];
+            for (const clip of embeddedClips) {
+              const key = clip.name.toLowerCase().replace(/[_-]+/g, ' ').trim();
+              ASSET_LIBRARY.set(key, { key, fileName: `Xbot - ${clip.name}`, rawObj: gltf.scene,
+                rawClip: clip, clip, duration: clip.duration, mappedBones: Object.keys(bones).length,
+                rootDispMeters: 0, rootSpeed: 0, hipYCurve: [] });
+            }
+            refreshAssetUI();
+            addLog(`Xbot model loaded. Embedded clips registered: ${embeddedClips.length}.`, 'msg-sys');
+            const bundledCount = await loadBuiltinAnimationLibrary();
+            if (!bundledCount) {
+              addLog('External animation downloads were unavailable. Built-in procedural Walk/Run/Jump/Talk/Handshake remain available.', 'msg-sys');
+            }
+            statusBadge.textContent = `Xbot ready — ${Object.keys(bones).length} bones, ${Object.keys(ikHandles).filter(k => ikHandles[k].visible).length} IK joints, ${ASSET_LIBRARY.size} animation clips`;
+            await scanRepoAssets();
+          } catch (err) {
+            statusBadge.textContent = 'Character initialization failed';
+            addLog('Xbot initialization error: ' + (err?.message || err), 'msg-err');
+          }
         },
-        undefined,
-        () => loadDefaultXbot(urlIdx + 1)
+        (event) => {
+          if (event.total) statusBadge.textContent = `Loading Xbot.glb — ${Math.round(event.loaded / event.total * 100)}%`;
+        },
+        (err) => {
+          addLog(`Xbot source ${urlIdx + 1} failed: ${err?.message || err}`, 'msg-err');
+          loadDefaultXbot(urlIdx + 1);
+        }
       );
     }
-    loadDefaultXbot(0);
+    loadDefaultXbot(0);    loadDefaultXbot(0);
   </script>
 </body>
 </html>
