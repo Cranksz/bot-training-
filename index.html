@@ -292,6 +292,7 @@
 
     const bones = {};
     const restData = {};
+    const bindRestData = {};
     const fingerRig = { left: {}, right: {} };
     const anchoredFeet = { left: new THREE.Vector3(0.1, 0.08, 0), right: new THREE.Vector3(-0.1, 0.08, 0) };
     const restHipsWorldPos = new THREE.Vector3(0, 0.95, 0);
@@ -856,10 +857,18 @@
     }
 
     function recordBoneRest(b) {
-      const worldQ = new THREE.Quaternion(), parentWorldQ = new THREE.Quaternion();
+      const worldQ = new THREE.Quaternion();
+      const parentQ = new THREE.Quaternion();
       b.getWorldQuaternion(worldQ);
-      if (b.parent) b.parent.getWorldQuaternion(parentWorldQ);
-      return { localQuat: b.quaternion.clone(), localPos: b.position.clone(), localScale: b.scale.clone(), worldQuat: worldQ, invWorldQuat: worldQ.clone().invert(), parentWorldQuat };
+      if (b.parent) b.parent.getWorldQuaternion(parentQ);
+      return {
+        localQuat: b.quaternion.clone(),
+        localPos: b.position.clone(),
+        localScale: b.scale.clone(),
+        worldQuat: worldQ,
+        invWorldQuat: worldQ.clone().invert(),
+        parentWorldQuat: parentQ
+      };
     }
 
     function retargetClipToModel(sourceRoot, rawClip, name) {
@@ -1007,11 +1016,12 @@
     }
 
     function playClipInMixer(name, fadeSec = 0.28, speed = 1.0, loop = null) {
+      if (controlMode !== 'mixer') restoreBindRestData();
       const entry = clipRegistry.get(name.toLowerCase()) || clipRegistry.get('idle');
       if (!entry || !mixer) return;
       const nextAction = mixer.clipAction(entry.clip);
       const shouldLoop = loop !== null ? loop : entry.loop;
-      nextAction.setLoop(shouldLoop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+      nextAction.setLoop(shouldLoop ? THREE.LoopRepeat : THREE.LoopOnce, shouldLoop ? Infinity : 1);
       nextAction.clampWhenFinished = !shouldLoop;
 
       if (currentMixerAction === nextAction && nextAction.isRunning()) {
@@ -1023,6 +1033,7 @@
       }
       nextAction.reset();
       nextAction.enabled = true;
+      nextAction.paused = false;
       nextAction.setEffectiveTimeScale(speed);
       nextAction.setEffectiveWeight(1);
       nextAction.fadeIn(fadeSec);
@@ -1036,7 +1047,7 @@
       try {
         clearRagdoll();
         if (modelRoot) scene.remove(modelRoot);
-        Object.keys(bones).forEach(k => delete bones[k]); Object.keys(restData).forEach(k => delete restData[k]);
+        Object.keys(bones).forEach(k => delete bones[k]); Object.keys(restData).forEach(k => delete restData[k]); Object.keys(bindRestData).forEach(k => delete bindRestData[k]);
         fingerRig.left = {}; fingerRig.right = {};
         clipRegistry.clear(); currentMixerAction = null; currentClipName = '';
 
@@ -1057,6 +1068,7 @@
           const key = `${s}Hand${f}${i}`, fb = findBoneSmart(modelRoot, [key, `${s}${f}${i}`]);
           if (fb) { bones[key] = fb; restData[key] = recordBoneRest(fb); }
         }
+        for (const key of Object.keys(restData)) bindRestData[key] = cloneBoneRestData(restData[key]);
 
         const wp = (name, fb = new THREE.Vector3()) => { const v = new THREE.Vector3(); if (bones[name]) { bones[name].getWorldPosition(v); return v; } return fb.clone(); };
         const sd = (vec, fb) => (vec.lengthSq() > 1e-6 ? vec.normalize() : fb.clone());
@@ -1223,11 +1235,43 @@
       toggleIkBtn.classList.toggle('active', ikEnabled);
     };
 
+    function cloneBoneRestData(src) {
+      return {
+        localQuat: src.localQuat.clone(),
+        localPos: src.localPos.clone(),
+        localScale: src.localScale.clone(),
+        worldQuat: src.worldQuat.clone(),
+        invWorldQuat: src.invWorldQuat.clone(),
+        parentWorldQuat: src.parentWorldQuat.clone()
+      };
+    }
+
+    function restoreBindRestData() {
+      for (const key of Object.keys(bindRestData)) {
+        restData[key] = cloneBoneRestData(bindRestData[key]);
+      }
+    }
+
+    // Freeze the currently visible mixer pose as the starting pose for IK dragging.
+    // This prevents the untouched body from jumping back to the bind pose when one
+    // IK handle is grabbed during an active animation.
+    function snapshotMixerToTargetPose() {
+      if (!modelRoot || !mixer || controlMode !== 'mixer') return;
+      modelRoot.updateMatrixWorld(true);
+      for (const [key, bone] of Object.entries(bones)) {
+        if (!bone) continue;
+        restData[key] = recordBoneRest(bone);
+      }
+      mixer.stopAllAction();
+      currentMixerAction = null;
+      currentClipName = '';
+    }
+
     function enterPoseModeCleanly() {
       if (controlMode !== 'pose') {
+        snapshotMixerToTargetPose();
         controlMode = 'pose';
         activeAction = null; clipPlayback = null;
-        if (bones.Hips && restData.Hips) bones.Hips.position.copy(restData.Hips.localPos);
         if (bones.LeftFoot && bones.RightFoot) {
           bones.LeftFoot.getWorldPosition(anchoredFeet.left);
           bones.RightFoot.getWorldPosition(anchoredFeet.right);
