@@ -988,7 +988,7 @@
       const worldQ = new THREE.Quaternion(); b.getWorldQuaternion(worldQ);
       const parentWorldQ = new THREE.Quaternion();
       if (b.parent) b.parent.getWorldQuaternion(parentWorldQ);
-      return { localQuat: b.quaternion.clone(), localPos: b.position.clone(), localScale: b.scale.clone(), worldQuat: worldQ, invWorldQuat: worldQ.clone().invert(), parentWorldQ, invParentWorldQuat: parentWorldQ.clone().invert() };
+      return { localQuat: b.quaternion.clone(), localPos: b.position.clone(), localScale: b.scale.clone(), worldQuat: worldQ, invWorldQuat: worldQ.clone().invert(), parentWorldQuat: parentWorldQ, invParentWorldQuat: parentWorldQ.clone().invert() };
     }
 
     function getModelBasis(rootObj) {
@@ -2042,10 +2042,12 @@
         }
         modelRoot.position.set(baseRootPos.x + currentPose.hipX, baseRootPos.y + currentPose.hipY + fbxHipY, baseRootPos.z + currentPose.hipZ);
 
-        if (bones.Hips && restData.Hips) {
+        if (bones.Hips && restData.Hips?.invParentWorldQuat && restData.Hips?.parentWorldQuat) {
           const qYawWorld = qAxis(charBasis.up, currentPose.hipYaw);
-          const qYawLocal = restData.Hips.invParentWorldQuat.clone().multiply(qYawWorld).multiply(restData.Hips.parentWorldQuat);
-          bones.Hips.quaternion.premultiply(qYawLocal);
+          const qYawLocal = restData.Hips.invParentWorldQuat.clone()
+            .multiply(qYawWorld)
+            .multiply(restData.Hips.parentWorldQuat);
+          if (isFiniteQuat(qYawLocal)) bones.Hips.quaternion.premultiply(qYawLocal);
         }
 
         if (activePlay?.styleEffect === 'robotic') {
