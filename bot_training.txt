@@ -1,21 +1,15 @@
-
-
-
-
-```text
 # Xbot Natural Language Training Knowledge Base & Guide
-# Add, edit, or remove any lines freely.
+# Add, edit, or remove any rules, styles, poses, or motions freely.
 
-Rule: Never sit on empty air or float; when asked to sit without specifying the floor, walk to the blue cube and sit on top of it.
-Rule: Respect real center-of-mass balance; leaning too far past the feet causes stumbling and falling.
-Rule: Never twist the upper arm when bending elbows; keep arms clear of the torso during walking and running.
-Rule: When transitioning into a new movement, ease in with preparatory head and torso adjustments and avoid sliding feet.
+Rule: Stay balanced and standing firmly during normal poses, head camera-tracking, and walking; only fall under heavy impact, high drops, or extreme unsupported leans.
+Rule: Never twist the upper arm when asked to bend or lower the shoulder or elbow.
+Rule: When asked to walk with a gesture (e.g. arm lifted) or style (e.g. robotic, old, happy, drunk), keep the base walk cycle on the legs and layer the style/gesture on the upper body.
+Rule: When picking up objects on the ground use pickupfromfloor; when reaching in front or at waist height use pickupfront.
+Rule: When shaking hands or reaching a far target, improvise by stepping forward or walking closer and extending the arm with IK.
 
-Style "old guy": baseReference walk, speedMultiplier 0.52, torsoPitch 28, headPitch 10, lArmDown 72, rArmDown 68, lElbow 48, rElbow 55, lKnee 22, rKnee 22, hipY -0.06.
-Style "tired walk": baseReference walk, speedMultiplier 0.65, torsoPitch 14, headPitch 18, lArmDown 76, rArmDown 76, lElbow 10, rElbow 10.
-Style "angry run": baseReference run, speedMultiplier 1.15, torsoPitch 22, lThumbCurl 80, lIndexCurl 92, lMiddleCurl 92, lRingCurl 92, lPinkyCurl 92, rThumbCurl 80, rIndexCurl 92, rMiddleCurl 92, rRingCurl 92, rPinkyCurl 92.
+Pose "relax": lArmDown 72, rArmDown 72, lElbow 14, rElbow 14, hipY 0, hipPitch 0.
+Pose "t-pose": lArmDown 0, rArmDown 0, lElbow 0, rElbow 0.
+Pose "sit on floor": hipY -0.82, hipPitch -14, lThighFwd 72, rThighFwd 72, lKnee 22, rKnee 22, torsoPitch 8.
 
-Pose "relax": hipY 0, hipPitch 0, lArmDown 72, rArmDown 72, lElbow 14, rElbow 14, lThighFwd 0, rThighFwd 0, lKnee 0, rKnee 0.
-Pose "t-pose": hipY 0, lArmDown 0, rArmDown 0, lElbow 0, rElbow 0.
-Pose "sit on floor": hipY -0.84, hipPitch -12, lThighFwd 86, rThighFwd 86, lKnee 18, rKnee 18, torsoPitch 10, lArmDown 66, rArmDown 66, lElbow 35, rElbow 35.
-```
+Style "old guy": baseReference walk, speedMultiplier 0.55, torsoPitch 26, headPitch 12, lKnee 22, rKnee 22, lArmDown 68, rArmDown 68, rElbow 48, hipY -0.05.
+Style "robot": baseReference walk, speedMultiplier 0.85, robotic true, lElbow 88, rElbow 88, lArmFwd 18, rArmFwd 18.
