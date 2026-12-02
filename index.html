@@ -948,11 +948,22 @@
     }
 
     function findBoneSmart(root, aliases) {
-      const allBones = []; root.traverse(o => { if (o.isBone) allBones.push(o); });
-      for (const alias of aliases) {
-        const la = alias.toLowerCase();
-        const m = allBones.find(b => { const c = b.name.replace(/^mixamorig\d*:?/i, '').toLowerCase(); return c === la || c.endsWith(la); });
-        if (m) return m;
+      const allBones = [];
+      root.traverse(o => { if (o.isBone) allBones.push(o); });
+      const normalize = (name) => String(name || '')
+        .replace(/^mixamorig\d*:?/i, '')
+        .replace(/^(?:armature|skeleton)[_:.-]?/i, '')
+        .replace(/[^a-z0-9]/gi, '')
+        .toLowerCase();
+      const wanted = aliases.map(normalize).filter(Boolean);
+      // Prefer exact normalized names; suffix matching supports namespaced Mixamo rigs.
+      for (const alias of wanted) {
+        const exact = allBones.find(b => normalize(b.name) === alias);
+        if (exact) return exact;
+      }
+      for (const alias of wanted) {
+        const suffix = allBones.find(b => normalize(b.name).endsWith(alias));
+        if (suffix) return suffix;
       }
       return null;
     }
@@ -961,7 +972,7 @@
       const worldQ = new THREE.Quaternion(); b.getWorldQuaternion(worldQ);
       const parentWorldQ = new THREE.Quaternion();
       if (b.parent) b.parent.getWorldQuaternion(parentWorldQ);
-      return { localQuat: b.quaternion.clone(), localPos: b.position.clone(), localScale: b.scale.clone(), worldQuat: worldQ, invWorldQuat: worldQ.clone().invert(), parentWorldQuat, invParentWorldQuat: parentWorldQ.clone().invert() };
+      return { localQuat: b.quaternion.clone(), localPos: b.position.clone(), localScale: b.scale.clone(), worldQuat: worldQ, invWorldQuat: worldQ.clone().invert(), parentWorldQuat: parentWorldQ.clone(), invParentWorldQuat: parentWorldQ.clone().invert() };
     }
 
     function getModelBasis(rootObj) {
@@ -1090,6 +1101,12 @@
         for (let s = 0; s < numSamples; s++) hipYCurve[s] = hipPositions[s].y;
       }
 
+      // A clip with zero mapped tracks is not a retargeted animation; reject it
+      // instead of displaying a misleading asset button that plays nothing.
+      if (tracks.length === 0) {
+        addLog(`Retarget skipped: ${srcClip.name || 'unnamed clip'} has no bones matching this model.`, 'msg-err');
+        return null;
+      }
       const bakedClip = new THREE.AnimationClip(srcClip.name || 'retargeted', dur, tracks);
       return {
         clip: bakedClip,
@@ -1122,6 +1139,13 @@
         if (b) { bones[key] = b; restData[key] = recordBoneRest(b); }
       }
 
+      const requiredRig = ['Hips','Spine','Head','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'];
+      const missingRig = requiredRig.filter(k => !bones[k]);
+      if (!bones.Hips || !bones.Head) {
+        throw new Error('Loaded model has no compatible humanoid skeleton. Missing: ' + missingRig.join(', '));
+      }
+      addLog(`Humanoid rig mapped: ${Object.keys(bones).length} bones. ${missingRig.length ? 'Missing optional joints: ' + missingRig.join(', ') : 'Full body joints found.'}`, missingRig.length ? 'msg-sys' : 'msg-bot');
+      ikGroup.visible = ikEnabled;
       animMixer = new THREE.AnimationMixer(modelRoot);
 
       const wp = (name, fb = new THREE.Vector3()) => { const v = new THREE.Vector3(); if (bones[name]) { bones[name].getWorldPosition(v); return v; } return fb.clone(); };
@@ -2170,9 +2194,10 @@
         assetQuickBtns.innerHTML = '';
         return;
       }
-      assetLibList.textContent = `Loaded ${entries.length} asset(s): ` + entries.map(e => `${e.fileName} (${e.duration.toFixed(1)}s${e.rootSpeed > 0 ? ', rootMove ' + e.rootSpeed.toFixed(1) + 'm/s' : ''})`).join(' | ');
+      const playable = entries.filter(e => e.clip);
+      assetLibList.textContent = `Loaded ${entries.length} asset(s), ${playable.length} retargeted/playable: ` + entries.map(e => `${e.fileName} (${e.duration.toFixed(1)}s${e.clip ? '' : ', NOT RETARGETED'}${e.rootSpeed > 0 ? ', rootMove ' + e.rootSpeed.toFixed(1) + 'm/s' : ''})`).join(' | ');
       assetQuickBtns.innerHTML = '';
-      for (const e of entries) {
+      for (const e of playable) {
         const b = document.createElement('button');
         b.type = 'button'; b.textContent = e.fileName;
         b.onclick = () => {
@@ -2201,10 +2226,23 @@
 
     function loadAssetUrl(url, fileName) {
       return new Promise((resolve) => {
+        const onError = (err) => {
+          const reason = err?.message || err?.type || 'network/parse error';
+          addLog(`Asset failed: ${fileName} (${reason})`, 'msg-err');
+          resolve(null);
+        };
         if (/\.fbx$/i.test(fileName)) {
-          new FBXLoader().load(url, (obj) => resolve(registerLoadedAsset(fileName, obj, obj.animations)), undefined, () => resolve(null));
+          new FBXLoader().load(url, (obj) => {
+            const key = registerLoadedAsset(fileName, obj, obj.animations || []);
+            if (!key) addLog(`No animation clip found in ${fileName}`, 'msg-err');
+            resolve(key);
+          }, undefined, onError);
         } else {
-          new GLTFLoader().load(url, (g) => resolve(registerLoadedAsset(fileName, g.scene, g.animations)), undefined, () => resolve(null));
+          new GLTFLoader().load(url, (g) => {
+            const key = registerLoadedAsset(fileName, g.scene, g.animations || []);
+            if (!key) addLog(`No animation clip found in ${fileName}`, 'msg-err');
+            resolve(key);
+          }, undefined, onError);
         }
       });
     }
@@ -2245,12 +2283,16 @@
                 }
               }
             }
+          } else {
+            const detail = await res.text().catch(() => '');
+            addLog(`GitHub assets API failed (${res.status}): ${detail.slice(0, 180) || res.statusText}`, 'msg-err');
           }
         } catch {}
       }
 
-      if (loaded.length > 0) addLog(`Auto-loaded ${loaded.length} GitHub assets: ${loaded.join(', ')}`, 'msg-bot');
-      else refreshAssetUI();
+      if (loaded.length > 0) addLog(`Loaded ${loaded.length} GitHub/local assets: ${loaded.join(', ')}`, 'msg-bot');
+      else if (!repo || !repo.includes('/')) addLog('No GitHub repository configured. Enter owner/repo, or add ./assets/manifest.json.', 'msg-sys');
+      refreshAssetUI();
     }
 
     document.getElementById('scanAssetsBtn').onclick = scanRepoAssets;
