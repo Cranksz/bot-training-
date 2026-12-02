@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xbot Gemini AI + Mixamo Inspiration + Cloth &amp; Physics Arena</title>
+  <title>Xbot Gemini AI + Real Balance Physics + Mixamo Trainer</title>
   <style>
     :root {
       --bg: #0c1016;
@@ -181,7 +181,7 @@
 <body>
   <div id="viewport">
     <div id="topHud">
-      <div id="statusBadge" class="hudPill">Initializing Arena, Cloth &amp; Physics...</div>
+      <div id="statusBadge" class="hudPill">Initializing Arena, Cloth &amp; Real Physics...</div>
       <div class="hudPill">
         <button id="toggleIkBtn" type="button" class="active">IK (Hands/Elbows/Knees/Feet): ON</button>
         <button id="pelvisModeBtn" type="button" class="active">Pelvis Independent: ON</button>
@@ -196,12 +196,12 @@
 
     <div id="floatingCommandBar">
       <form id="cmdForm">
-        <input id="cmdInput" type="text" placeholder="Try: 'walk as an old guy', 'climb the stairs', 'climb the ladder', 'jump over the fence', 'go to red circle', 'pick up ball'..." autocomplete="off" />
+        <input id="cmdInput" type="text" placeholder="Try: 'sit', 'walk as an old guy', 'lean way forward', 'climb the stairs', 'jump over fence', 'pick up ball'..." autocomplete="off" />
         <button id="sendBtn" class="primary" type="submit">Send</button>
       </form>
       <div class="barHint">
         <span id="brainIndicator">Brain: Waiting for Gemini API key</span>
-        <span>IK Spheres: Hands, Elbows(purple), Knees(lime), Feet, Head, Hips</span>
+        <span>Real CoM Balance + Gravity + Seat Awareness Active</span>
       </div>
     </div>
   </div>
@@ -237,7 +237,7 @@
       <summary>Mixamo Reference Library + Video/FBX Trainer</summary>
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">
         <div class="sub">
-          Bot uses Mixamo references as <b>inspiration</b> (never robotic fixed loops) + your <code>bot_training.txt</code> guide. Import <code>.fbx/.glb</code> to expand the reference library, or upload <code>.mp4</code> to mocap!
+          Import Mixamo <code>.fbx/.glb</code> clips or <code>.mp4</code> videos. Saved straight to <code>bot_training.txt</code> and used as creative inspiration.
         </div>
         <div class="row">
           <button id="loadRefAnimBtn" type="button">Add Mixamo .fbx / .glb</button>
@@ -246,9 +246,9 @@
           <input id="refVideoInput" type="file" accept="video/*" style="display:none;" />
         </div>
         <video id="refVideoEl" controls playsinline muted></video>
-        <input id="refDescInput" type="text" placeholder="Optional description (e.g. 'limping old walk', 'angry arguing')..." />
+        <input id="refDescInput" type="text" placeholder="Optional description (e.g. 'angry arguing', 'limping')..." />
         <div class="row">
-          <button id="autoTrainRefBtn" type="button" class="primary" disabled>Auto-Observe &amp; Train to bot_training.txt</button>
+          <button id="autoTrainRefBtn" type="button" class="primary" disabled>Auto-Observe &amp; Save to bot_training.txt</button>
           <button id="previewRefAnimBtn" type="button" disabled>Play Raw Ref</button>
         </div>
         <div class="sub" id="mixamoLibList"></div>
@@ -256,7 +256,7 @@
     </details>
 
     <details>
-      <summary>Quick Arena, Physics &amp; Finger Controls</summary>
+      <summary>Quick Physics &amp; Finger Controls</summary>
       <div class="row" style="margin-top:7px;">
         <button type="button" id="btnStumble" class="warn">Lose Balance</button>
         <button type="button" id="btnRagdoll" class="warn">Ragdoll</button>
@@ -306,7 +306,7 @@
       'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/models/gltf/Xbot.glb',
       'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb'
     ];
-    const STORAGE_KEY = 'xbot_bot_training_txt_v5';
+    const STORAGE_KEY = 'xbot_bot_training_txt_v6';
     const GEMINI_KEY_STORAGE = 'xbot_gemini_api_key_v1';
     const GEMINI_MODEL_STORAGE = 'xbot_gemini_model_v1';
 
@@ -341,7 +341,7 @@
       addLog('Error: ' + e.message, 'msg-err');
     });
 
-    // --- Shared Top-Level State ---
+    // --- Top-Level State ---
     let heldProp = null;
     let modelRoot = null;
     let charBasis = null;
@@ -349,7 +349,7 @@
     let ragdollBodies = null;
     let ragdollConstraints = [];
     let activeAction = null;
-    let activeCreativeMotion = null; // { baseRefName, duration, loop, speedMult, styleOffsets, oscillations, customFrames, t }
+    let activeCreativeMotion = null;
     let pelvisIndependent = true;
     let ikEnabled = true;
     let capeEnabled = true;
@@ -357,27 +357,19 @@
     let animClock = 0;
     let loadedRef = null;
     let floorRefWorldY = 0.08;
+    let seatedOnSurface = false;
+    let verticalVel = 0;
+    let isAirborne = false;
     let rigLengths = { lArm1: 0.28, lArm2: 0.25, rArm1: 0.28, rArm2: 0.25, lLeg1: 0.42, lLeg2: 0.42, rLeg1: 0.42, rLeg2: 0.42 };
 
     const bones = {};
     const restData = {};
     const fingerRig = { left: {}, right: {} };
-    const anchoredFeet = { left: new THREE.Vector3(), right: new THREE.Vector3() };
+    const anchoredFeet = { left: new THREE.Vector3(0.1, 0.08, 0), right: new THREE.Vector3(-0.1, 0.08, 0) };
     const baseRootPos = new THREE.Vector3();
     const restHipsWorldPos = new THREE.Vector3(0, 0.95, 0);
     const stumbleState = { active: false, pitch: 0, roll: 0, pitchVel: 0, rollVel: 0, vx: 0, vz: 0, timer: 0, recover: false };
-
-    // Smooth Preparatory Ease-In Transition State (avoids sudden snapping!)
-    const transitionState = {
-      active: false,
-      elapsed: 0,
-      prepDur: 0.35,   // subtle head/torso searching & weight-shift anticipation
-      blendDur: 0.65,  // smoothstep ease into new pose
-      startPose: null,
-      goalPose: null,
-      glanceYaw: 0,
-      glancePitch: 4
-    };
+    const transitionState = { active: false, elapsed: 0, prepDur: 0.32, blendDur: 0.65, startPose: null, goalPose: null, glanceYaw: 0, glancePitch: 4 };
 
     // --- Gemini Settings ---
     geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
@@ -402,14 +394,13 @@
     customModelInput.addEventListener('input', () => { localStorage.setItem(GEMINI_MODEL_STORAGE, getSelectedModel()); updateBrainIndicator(); });
     updateBrainIndicator();
 
-    // --- Three.js Scene (Bigger 22m x 22m Training Arena) ---
+    // --- Three.js Scene ---
     const viewport = document.getElementById('viewport');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c1016);
     scene.fog = new THREE.Fog(0x0c1016, 18, 42);
 
-    const initW = Math.max(300, viewport.clientWidth);
-    const initH = Math.max(240, viewport.clientHeight);
+    const initW = Math.max(300, viewport.clientWidth), initH = Math.max(240, viewport.clientHeight);
     const camera = new THREE.PerspectiveCamera(45, initW / initH, 0.05, 100);
     camera.position.set(0, 2.3, 6.2);
 
@@ -422,10 +413,8 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 1.0, 0);
-    controls.minDistance = 0.8;
-    controls.maxDistance = 26;
-    controls.enableDamping = true;
-    controls.update();
+    controls.minDistance = 0.8; controls.maxDistance = 26;
+    controls.enableDamping = true; controls.update();
 
     function syncViewportSize() {
       const w = Math.max(100, viewport.clientWidth), h = Math.max(100, viewport.clientHeight);
@@ -447,19 +436,15 @@
       new THREE.PlaneGeometry(24, 24),
       new THREE.MeshStandardMaterial({ color: 0x161d28, roughness: 0.92 })
     );
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.receiveShadow = true;
+    floorMesh.rotation.x = -Math.PI / 2; floorMesh.receiveShadow = true;
     scene.add(floorMesh);
     scene.add(new THREE.GridHelper(22, 44, 0x334155, 0x1d2736));
 
     const facingArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.02, 0), 0.6, 0x38bdf8, 0.16, 0.1);
     scene.add(facingArrow);
 
-    // --- Cannon-es Physics World & Collision Groups ---
-    const GRP_WORLD = 1;
-    const GRP_PROP = 2;
-    const GRP_LIMB = 4;
-
+    // --- Cannon-es Physics ---
+    const GRP_WORLD = 1, GRP_PROP = 2, GRP_LIMB = 4;
     const physWorld = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0) });
     physWorld.broadphase = new CANNON.SAPBroadphase(physWorld);
     physWorld.solver.iterations = 18;
@@ -469,98 +454,70 @@
     const matCube = new CANNON.Material('cube');
     const matLimb = new CANNON.Material('limb');
     physWorld.addContactMaterial(new CANNON.ContactMaterial(matGround, matBall, { friction: 0.4, restitution: 0.65 }));
-    physWorld.addContactMaterial(new CANNON.ContactMaterial(matGround, matCube, { friction: 0.65, restitution: 0.15 }));
+    physWorld.addContactMaterial(new CANNON.ContactMaterial(matGround, matCube, { friction: 0.7, restitution: 0.15 }));
     physWorld.addContactMaterial(new CANNON.ContactMaterial(matBall, matCube, { friction: 0.4, restitution: 0.5 }));
     physWorld.addContactMaterial(new CANNON.ContactMaterial(matLimb, matBall, { friction: 0.25, restitution: 0.72 }));
     physWorld.addContactMaterial(new CANNON.ContactMaterial(matLimb, matCube, { friction: 0.45, restitution: 0.3 }));
     physWorld.addContactMaterial(new CANNON.ContactMaterial(matLimb, matGround, { friction: 0.7, restitution: 0.1 }));
 
-    const groundBody = new CANNON.Body({
-      mass: 0, material: matGround, shape: new CANNON.Plane(),
-      collisionFilterGroup: GRP_WORLD, collisionFilterMask: GRP_PROP | GRP_LIMB
-    });
+    const groundBody = new CANNON.Body({ mass: 0, material: matGround, shape: new CANNON.Plane(), collisionFilterGroup: GRP_WORLD, collisionFilterMask: GRP_PROP | GRP_LIMB });
     groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
     physWorld.addBody(groundBody);
 
     for (const w of [
-      { pos: [0, 3, 10.8], rot: [0, Math.PI, 0] },
-      { pos: [0, 3, -10.8], rot: [0, 0, 0] },
-      { pos: [10.8, 3, 0], rot: [0, -Math.PI / 2, 0] },
-      { pos: [-10.8, 3, 0], rot: [0, Math.PI / 2, 0] }
+      { pos: [0, 3, 10.8], rot: [0, Math.PI, 0] }, { pos: [0, 3, -10.8], rot: [0, 0, 0] },
+      { pos: [10.8, 3, 0], rot: [0, -Math.PI / 2, 0] }, { pos: [-10.8, 3, 0], rot: [0, Math.PI / 2, 0] }
     ]) {
       const wb = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), collisionFilterGroup: GRP_WORLD, collisionFilterMask: GRP_PROP | GRP_LIMB });
       wb.position.set(...w.pos); wb.quaternion.setFromEuler(...w.rot); physWorld.addBody(wb);
     }
 
-    // --- Training Tools: Stairs, Ladder, Fence, Colorful Floor Circles ---
+    // --- Arena Tools ---
     const ARENA_TOOLS = {
       stairs: { x: -4.0, zMin: 0.5, zMax: 3.5, xMin: -5.2, xMax: -2.8, steps: 6, stepDepth: 0.5, stepHeight: 0.22 },
       ladder: { x: 4.2, z: 2.0, width: 0.72, height: 2.8 },
       fence: { x: 0, z: -3.4, width: 2.8, height: 0.74 },
       circles: {
-        red:    { x: -3.8, z: -3.8, color: 0xef4444 },
-        blue:   { x:  3.8, z: -3.8, color: 0x3b82f6 },
-        green:  { x: -3.8, z:  5.4, color: 0x22c55e },
-        yellow: { x:  3.8, z:  5.4, color: 0xeab308 }
+        red: { x: -3.8, z: -3.8, color: 0xef4444 },
+        blue: { x: 3.8, z: -3.8, color: 0x3b82f6 },
+        green: { x: -3.8, z: 5.4, color: 0x22c55e },
+        yellow: { x: 3.8, z: 5.4, color: 0xeab308 }
       }
     };
 
     function addStaticColliderBox(hx, hy, hz, x, y, z) {
-      const b = new CANNON.Body({
-        mass: 0, material: matGround,
-        shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)),
-        collisionFilterGroup: GRP_WORLD, collisionFilterMask: GRP_PROP | GRP_LIMB
-      });
-      b.position.set(x, y, z);
-      physWorld.addBody(b);
+      const b = new CANNON.Body({ mass: 0, material: matGround, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), collisionFilterGroup: GRP_WORLD, collisionFilterMask: GRP_PROP | GRP_LIMB });
+      b.position.set(x, y, z); physWorld.addBody(b);
     }
 
-    // 1) Stairs
     const stairMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 });
     const st = ARENA_TOOLS.stairs;
     for (let i = 0; i < st.steps; i++) {
-      const h = (i + 1) * st.stepHeight;
-      const cz = st.zMin + i * st.stepDepth + st.stepDepth / 2;
-      const w = st.xMax - st.xMin;
+      const h = (i + 1) * st.stepHeight, cz = st.zMin + i * st.stepDepth + st.stepDepth / 2, w = st.xMax - st.xMin;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, st.stepDepth), stairMat);
-      mesh.position.set(st.x, h / 2, cz);
-      mesh.castShadow = true; mesh.receiveShadow = true;
-      scene.add(mesh);
+      mesh.position.set(st.x, h / 2, cz); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
       addStaticColliderBox(w / 2, h / 2, st.stepDepth / 2, st.x, h / 2, cz);
     }
-    // Top landing platform
     const topH = st.steps * st.stepHeight;
     const platMesh = new THREE.Mesh(new THREE.BoxGeometry(st.xMax - st.xMin, topH, 1.2), stairMat);
-    platMesh.position.set(st.x, topH / 2, st.zMax + 0.6);
-    platMesh.castShadow = true; platMesh.receiveShadow = true;
-    scene.add(platMesh);
+    platMesh.position.set(st.x, topH / 2, st.zMax + 0.6); platMesh.castShadow = true; platMesh.receiveShadow = true; scene.add(platMesh);
     addStaticColliderBox((st.xMax - st.xMin) / 2, topH / 2, 0.6, st.x, topH / 2, st.zMax + 0.6);
 
-    // 2) Ladder
-    const lad = ARENA_TOOLS.ladder;
-    const ladMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55 });
+    const lad = ARENA_TOOLS.ladder, ladMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55 });
     const railGeo = new THREE.CylinderGeometry(0.035, 0.035, lad.height, 12);
-    const lRail = new THREE.Mesh(railGeo, ladMat);
-    lRail.position.set(lad.x - lad.width / 2, lad.height / 2, lad.z); lRail.castShadow = true; scene.add(lRail);
-    const rRail = new THREE.Mesh(railGeo, ladMat);
-    rRail.position.set(lad.x + lad.width / 2, lad.height / 2, lad.z); rRail.castShadow = true; scene.add(rRail);
+    const lRail = new THREE.Mesh(railGeo, ladMat); lRail.position.set(lad.x - lad.width / 2, lad.height / 2, lad.z); lRail.castShadow = true; scene.add(lRail);
+    const rRail = new THREE.Mesh(railGeo, ladMat); rRail.position.set(lad.x + lad.width / 2, lad.height / 2, lad.z); rRail.castShadow = true; scene.add(rRail);
     const rungGeo = new THREE.CylinderGeometry(0.024, 0.024, lad.width, 10);
     for (let r = 0; r < 8; r++) {
-      const rung = new THREE.Mesh(rungGeo, ladMat);
-      rung.rotation.z = Math.PI / 2;
-      rung.position.set(lad.x, 0.32 + r * 0.32, lad.z);
-      rung.castShadow = true; scene.add(rung);
+      const rung = new THREE.Mesh(rungGeo, ladMat); rung.rotation.z = Math.PI / 2;
+      rung.position.set(lad.x, 0.32 + r * 0.32, lad.z); rung.castShadow = true; scene.add(rung);
     }
     addStaticColliderBox(lad.width / 2 + 0.05, lad.height / 2, 0.08, lad.x, lad.height / 2, lad.z);
 
-    // 3) Agility Fence
-    const fnc = ARENA_TOOLS.fence;
-    const postMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
-    const barMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 });
+    const fnc = ARENA_TOOLS.fence, postMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 }), barMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 });
     for (const sx of [-fnc.width / 2, fnc.width / 2]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, fnc.height + 0.12, 0.1), postMat);
-      post.position.set(fnc.x + sx, (fnc.height + 0.12) / 2, fnc.z);
-      post.castShadow = true; scene.add(post);
+      post.position.set(fnc.x + sx, (fnc.height + 0.12) / 2, fnc.z); post.castShadow = true; scene.add(post);
     }
     const topBar = new THREE.Mesh(new THREE.BoxGeometry(fnc.width, 0.12, 0.08), barMat);
     topBar.position.set(fnc.x, fnc.height - 0.06, fnc.z); topBar.castShadow = true; scene.add(topBar);
@@ -568,60 +525,42 @@
     midBar.position.set(fnc.x, fnc.height * 0.45, fnc.z); midBar.castShadow = true; scene.add(midBar);
     addStaticColliderBox(fnc.width / 2, fnc.height / 2, 0.06, fnc.x, fnc.height / 2, fnc.z);
 
-    // 4) Colorful Floor Circles
-    for (const [cName, cInfo] of Object.entries(ARENA_TOOLS.circles)) {
-      const disc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.65, 32),
-        new THREE.MeshStandardMaterial({ color: cInfo.color, roughness: 0.85, transparent: true, opacity: 0.72 })
-      );
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.set(cInfo.x, 0.008, cInfo.z);
-      disc.receiveShadow = true;
-      scene.add(disc);
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.62, 0.72, 32),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(cInfo.x, 0.01, cInfo.z);
-      scene.add(ring);
+    for (const cInfo of Object.values(ARENA_TOOLS.circles)) {
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.65, 32), new THREE.MeshStandardMaterial({ color: cInfo.color, roughness: 0.85, transparent: true, opacity: 0.72 }));
+      disc.rotation.x = -Math.PI / 2; disc.position.set(cInfo.x, 0.008, cInfo.z); disc.receiveShadow = true; scene.add(disc);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.72, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(cInfo.x, 0.01, cInfo.z); scene.add(ring);
     }
 
-    function getSupportSurfaceY(wx, wz) {
-      if (wx >= st.xMin && wx <= st.xMax && wz >= st.zMin && wz <= st.zMax + 1.2) {
-        if (wz >= st.zMax) return st.steps * st.stepHeight;
-        const idx = Math.min(st.steps - 1, Math.max(0, Math.floor((wz - st.zMin) / st.stepDepth)));
-        return (idx + 1) * st.stepHeight;
-      }
-      return 0;
-    }
-
-    // --- Ball & Cube Props (Collision-Fixed) ---
+    // --- Ball & Cube Props (Sturdy Seat-Sized Cube = 0.46m high!) ---
     const BALL_RADIUS = 0.2;
-    const ballMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(BALL_RADIUS, 24, 18),
-      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 })
-    );
+    const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BALL_RADIUS, 24, 18), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 }));
     ballMesh.castShadow = true; scene.add(ballMesh);
-    const ballBody = new CANNON.Body({
-      mass: 1.1, material: matBall, shape: new CANNON.Sphere(BALL_RADIUS),
-      linearDamping: 0.16, angularDamping: 0.25,
-      collisionFilterGroup: GRP_PROP, collisionFilterMask: GRP_WORLD | GRP_PROP | GRP_LIMB
-    });
+    const ballBody = new CANNON.Body({ mass: 1.1, material: matBall, shape: new CANNON.Sphere(BALL_RADIUS), linearDamping: 0.16, angularDamping: 0.25, collisionFilterGroup: GRP_PROP, collisionFilterMask: GRP_WORLD | GRP_PROP | GRP_LIMB });
     physWorld.addBody(ballBody);
 
-    const CUBE_HALF = 0.21;
-    const cubeMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(CUBE_HALF * 2, CUBE_HALF * 2, CUBE_HALF * 2),
-      new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.55 })
-    );
+    const CUBE_HALF = 0.23; // 0.46m tall seat!
+    const cubeMesh = new THREE.Mesh(new THREE.BoxGeometry(CUBE_HALF * 2, CUBE_HALF * 2, CUBE_HALF * 2), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.55 }));
     cubeMesh.castShadow = true; scene.add(cubeMesh);
-    const cubeBody = new CANNON.Body({
-      mass: 2.2, material: matCube, shape: new CANNON.Box(new CANNON.Vec3(CUBE_HALF, CUBE_HALF, CUBE_HALF)),
-      linearDamping: 0.22, angularDamping: 0.35,
-      collisionFilterGroup: GRP_PROP, collisionFilterMask: GRP_WORLD | GRP_PROP | GRP_LIMB
-    });
+    const cubeBody = new CANNON.Body({ mass: 4.5, material: matCube, shape: new CANNON.Box(new CANNON.Vec3(CUBE_HALF, CUBE_HALF, CUBE_HALF)), linearDamping: 0.28, angularDamping: 0.45, collisionFilterGroup: GRP_PROP, collisionFilterMask: GRP_WORLD | GRP_PROP | GRP_LIMB });
     physWorld.addBody(cubeBody);
+
+    function getSupportSurfaceY(wx, wz, includeCube = false) {
+      let y = 0;
+      if (wx >= st.xMin && wx <= st.xMax && wz >= st.zMin && wz <= st.zMax + 1.2) {
+        if (wz >= st.zMax) y = Math.max(y, st.steps * st.stepHeight);
+        else {
+          const idx = Math.min(st.steps - 1, Math.max(0, Math.floor((wz - st.zMin) / st.stepDepth)));
+          y = Math.max(y, (idx + 1) * st.stepHeight);
+        }
+      }
+      if (includeCube && (!heldProp || heldProp.body !== cubeBody)) {
+        if (Math.abs(wx - cubeBody.position.x) <= CUBE_HALF + 0.18 && Math.abs(wz - cubeBody.position.z) <= CUBE_HALF + 0.18) {
+          y = Math.max(y, cubeBody.position.y + CUBE_HALF);
+        }
+      }
+      return y;
+    }
 
     function releaseHeldProp() {
       if (heldProp) {
@@ -634,16 +573,12 @@
 
     function resetProps() {
       releaseHeldProp();
-      ballBody.position.set(1.0, 0.8, 1.4);
-      ballBody.velocity.set(0, 0, 0); ballBody.angularVelocity.set(0, 0, 0);
-      cubeBody.position.set(-1.1, 0.8, 1.3);
-      cubeBody.velocity.set(0, 0, 0); cubeBody.angularVelocity.set(0, 0, 0);
-      cubeBody.quaternion.set(0, 0, 0, 1);
+      ballBody.position.set(1.1, 0.8, 1.4); ballBody.velocity.set(0, 0, 0); ballBody.angularVelocity.set(0, 0, 0);
+      cubeBody.position.set(-1.1, 0.8, 1.3); cubeBody.velocity.set(0, 0, 0); cubeBody.angularVelocity.set(0, 0, 0); cubeBody.quaternion.set(0, 0, 0, 1);
     }
     resetProps();
     document.getElementById('resetPropsBtn').onclick = resetProps;
 
-    // 13 Kinematic Limb Colliders (Prevents ball/box from glitching into hands/arms/body!)
     const limbColliders = {};
     const COLLIDER_BONES = [
       { key: 'Hips', r: 0.16 }, { key: 'Spine2', r: 0.18 }, { key: 'Head', r: 0.13 },
@@ -653,85 +588,55 @@
       { key: 'RightLeg', r: 0.09 }, { key: 'RightFoot', r: 0.12 }
     ];
     for (const c of COLLIDER_BONES) {
-      const b = new CANNON.Body({
-        mass: 0, type: CANNON.Body.KINEMATIC, material: matLimb, shape: new CANNON.Sphere(c.r),
-        collisionFilterGroup: GRP_LIMB, collisionFilterMask: GRP_PROP
-      });
-      b.collisionResponse = true;
-      physWorld.addBody(b);
+      const b = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: matLimb, shape: new CANNON.Sphere(c.r), collisionFilterGroup: GRP_LIMB, collisionFilterMask: GRP_PROP });
+      b.collisionResponse = true; physWorld.addBody(b);
       limbColliders[c.key] = { body: b, r: c.r, prevPos: new THREE.Vector3() };
     }
 
-    // --- Real Verlet Cloth Cape Simulation ---
-    const CAPE_COLS = 9, CAPE_ROWS = 11;
-    const CAPE_W = 0.62, CAPE_H = 1.08;
-    const capeParticles = [];
-    const capeConstraints = [];
+    // --- Verlet Cloth Cape ---
+    const CAPE_COLS = 9, CAPE_ROWS = 11, CAPE_W = 0.62, CAPE_H = 1.08;
+    const capeParticles = [], capeConstraints = [];
     for (let r = 0; r < CAPE_ROWS; r++) {
       for (let c = 0; c < CAPE_COLS; c++) {
-        const x = (c / (CAPE_COLS - 1) - 0.5) * CAPE_W;
-        const y = 1.42 - (r / (CAPE_ROWS - 1)) * CAPE_H;
-        const z = -0.18 - r * 0.012;
-        capeParticles.push({
-          pos: new THREE.Vector3(x, y, z),
-          prev: new THREE.Vector3(x, y, z),
-          pinned: r === 0
-        });
+        const x = (c / (CAPE_COLS - 1) - 0.5) * CAPE_W, y = 1.42 - (r / (CAPE_ROWS - 1)) * CAPE_H, z = -0.18 - r * 0.012;
+        capeParticles.push({ pos: new THREE.Vector3(x, y, z), prev: new THREE.Vector3(x, y, z), pinned: r === 0 });
       }
     }
     const idxP = (r, c) => r * CAPE_COLS + c;
-    const addClothLink = (i1, i2) => {
-      capeConstraints.push({ i1, i2, rest: capeParticles[i1].pos.distanceTo(capeParticles[i2].pos) });
-    };
+    const addClothLink = (i1, i2) => capeConstraints.push({ i1, i2, rest: capeParticles[i1].pos.distanceTo(capeParticles[i2].pos) });
     for (let r = 0; r < CAPE_ROWS; r++) {
       for (let c = 0; c < CAPE_COLS; c++) {
         if (c < CAPE_COLS - 1) addClothLink(idxP(r, c), idxP(r, c + 1));
         if (r < CAPE_ROWS - 1) addClothLink(idxP(r, c), idxP(r + 1, c));
-        if (c < CAPE_COLS - 1 && r < CAPE_ROWS - 1) {
-          addClothLink(idxP(r, c), idxP(r + 1, c + 1));
-          addClothLink(idxP(r, c + 1), idxP(r + 1, c));
-        }
+        if (c < CAPE_COLS - 1 && r < CAPE_ROWS - 1) { addClothLink(idxP(r, c), idxP(r + 1, c + 1)); addClothLink(idxP(r, c + 1), idxP(r + 1, c)); }
       }
     }
     const capeGeo = new THREE.BufferGeometry();
-    const capePositions = new Float32Array(CAPE_COLS * CAPE_ROWS * 3);
-    const capeIndices = [];
-    for (let r = 0; r < CAPE_ROWS - 1; r++) {
-      for (let c = 0; c < CAPE_COLS - 1; c++) {
-        const a = idxP(r, c), b = idxP(r, c + 1), d = idxP(r + 1, c), e = idxP(r + 1, c + 1);
-        capeIndices.push(a, d, b, b, d, e);
-      }
+    const capePositions = new Float32Array(CAPE_COLS * CAPE_ROWS * 3), capeIndices = [];
+    for (let r = 0; r < CAPE_ROWS - 1; r++) for (let c = 0; c < CAPE_COLS - 1; c++) {
+      const a = idxP(r, c), b = idxP(r, c + 1), d = idxP(r + 1, c), e = idxP(r + 1, c + 1);
+      capeIndices.push(a, d, b, b, d, e);
     }
     capeGeo.setAttribute('position', new THREE.BufferAttribute(capePositions, 3));
     capeGeo.setIndex(capeIndices);
-    const capeMesh = new THREE.Mesh(
-      capeGeo,
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide })
-    );
-    capeMesh.castShadow = true;
-    capeMesh.frustumCulled = false;
-    scene.add(capeMesh);
+    const capeMesh = new THREE.Mesh(capeGeo, new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide }));
+    capeMesh.castShadow = true; capeMesh.frustumCulled = false; scene.add(capeMesh);
 
     capeToggleBtn.onclick = () => {
-      capeEnabled = !capeEnabled;
-      capeMesh.visible = capeEnabled;
+      capeEnabled = !capeEnabled; capeMesh.visible = capeEnabled;
       capeToggleBtn.textContent = capeEnabled ? 'Cape: ON' : 'Cape: OFF';
       capeToggleBtn.classList.toggle('active', capeEnabled);
     };
 
     function stepClothCape(dt) {
       if (!capeEnabled || !modelRoot || !bones.Spine2 || !bones.LeftArm || !bones.RightArm) return;
-      const pLA = new THREE.Vector3(), pRA = new THREE.Vector3(), pSp = new THREE.Vector3();
-      const pHips = new THREE.Vector3(), pHead = new THREE.Vector3(), pLLeg = new THREE.Vector3(), pRLeg = new THREE.Vector3();
-      bones.LeftArm.getWorldPosition(pLA);
-      bones.RightArm.getWorldPosition(pRA);
-      bones.Spine2.getWorldPosition(pSp);
-      bones.Hips.getWorldPosition(pHips);
-      bones.Head.getWorldPosition(pHead);
+      const pLA = new THREE.Vector3(), pRA = new THREE.Vector3(), pSp = new THREE.Vector3(), pHips = new THREE.Vector3(), pHead = new THREE.Vector3();
+      const pLLeg = new THREE.Vector3(), pRLeg = new THREE.Vector3();
+      bones.LeftArm.getWorldPosition(pLA); bones.RightArm.getWorldPosition(pRA);
+      bones.Spine2.getWorldPosition(pSp); bones.Hips.getWorldPosition(pHips); bones.Head.getWorldPosition(pHead);
       if (bones.LeftUpLeg) bones.LeftUpLeg.getWorldPosition(pLLeg); else pLLeg.copy(pHips);
       if (bones.RightUpLeg) bones.RightUpLeg.getWorldPosition(pRLeg); else pRLeg.copy(pHips);
 
-      // Compute back vector from shoulders
       const shMid = pLA.clone().add(pRA).multiplyScalar(0.5);
       const backDir = getFacingVector(currentPose.hipYaw).negate();
       const pLCollar = pLA.clone().lerp(shMid, 0.25).addScaledVector(backDir, 0.09).add(new THREE.Vector3(0, 0.06, 0));
@@ -739,44 +644,29 @@
       const pMidCollar = shMid.clone().addScaledVector(backDir, 0.11).add(new THREE.Vector3(0, 0.07, 0));
 
       for (let c = 0; c < CAPE_COLS; c++) {
-        const u = c / (CAPE_COLS - 1);
-        const p = capeParticles[c];
-        const anchor = u < 0.5
-          ? pLCollar.clone().lerp(pMidCollar, u * 2)
-          : pMidCollar.clone().lerp(pRCollar, (u - 0.5) * 2);
-        p.pos.copy(anchor);
-        p.prev.copy(anchor);
+        const u = c / (CAPE_COLS - 1), p = capeParticles[c];
+        const anchor = u < 0.5 ? pLCollar.clone().lerp(pMidCollar, u * 2) : pMidCollar.clone().lerp(pRCollar, (u - 0.5) * 2);
+        p.pos.copy(anchor); p.prev.copy(anchor);
       }
 
-      const windX = Math.sin(animClock * 1.9) * 0.65;
-      const windZ = Math.cos(animClock * 1.3) * 0.45 + backDir.z * 0.7;
-      const dtSq = dt * dt;
-
+      const windX = Math.sin(animClock * 1.9) * 0.65, windZ = Math.cos(animClock * 1.3) * 0.45 + backDir.z * 0.7, dtSq = dt * dt;
       for (let i = CAPE_COLS; i < capeParticles.length; i++) {
         const pt = capeParticles[i];
-        const vx = (pt.pos.x - pt.prev.x) * 0.982;
-        const vy = (pt.pos.y - pt.prev.y) * 0.982;
-        const vz = (pt.pos.z - pt.prev.z) * 0.982;
+        const vx = (pt.pos.x - pt.prev.x) * 0.982, vy = (pt.pos.y - pt.prev.y) * 0.982, vz = (pt.pos.z - pt.prev.z) * 0.982;
         pt.prev.copy(pt.pos);
-        pt.pos.x += vx + windX * dtSq;
-        pt.pos.y += vy - 9.81 * dtSq;
-        pt.pos.z += vz + windZ * dtSq;
+        pt.pos.x += vx + windX * dtSq; pt.pos.y += vy - 9.81 * dtSq; pt.pos.z += vz + windZ * dtSq;
       }
 
       const bodySpheres = [
-        { c: pSp, r: 0.22 },
-        { c: pHips, r: 0.21 },
-        { c: pHead, r: 0.16 },
+        { c: pSp, r: 0.22 }, { c: pHips, r: 0.21 }, { c: pHead, r: 0.16 },
         { c: pLLeg.clone().add(new THREE.Vector3(0, -0.2, 0)), r: 0.16 },
         { c: pRLeg.clone().add(new THREE.Vector3(0, -0.2, 0)), r: 0.16 }
       ];
-
       for (let iter = 0; iter < 4; iter++) {
         for (const lk of capeConstraints) {
           const p1 = capeParticles[lk.i1], p2 = capeParticles[lk.i2];
           const dx = p2.pos.x - p1.pos.x, dy = p2.pos.y - p1.pos.y, dz = p2.pos.z - p1.pos.z;
-          const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5;
-          const diff = (d - lk.rest) / d;
+          const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, diff = (d - lk.rest) / d;
           if (p1.pinned && p2.pinned) continue;
           if (p1.pinned) { p2.pos.x -= dx * diff; p2.pos.y -= dy * diff; p2.pos.z -= dz * diff; }
           else if (p2.pinned) { p1.pos.x += dx * diff; p1.pos.y += dy * diff; p1.pos.z += dz * diff; }
@@ -786,27 +676,21 @@
           }
         }
         for (let i = CAPE_COLS; i < capeParticles.length; i++) {
-          const p = capeParticles[i].pos;
-          const floorY = getSupportSurfaceY(p.x, p.z) + 0.025;
-          if (p.y < floorY) p.y = floorY;
+          const p = capeParticles[i].pos, fy = getSupportSurfaceY(p.x, p.z, true) + 0.025;
+          if (p.y < fy) p.y = fy;
           for (const sph of bodySpheres) {
-            const diff = p.clone().sub(sph.c);
-            const dist = diff.length();
+            const diff = p.clone().sub(sph.c), dist = diff.length();
             if (dist < sph.r && dist > 1e-4) p.copy(sph.c).addScaledVector(diff.divideScalar(dist), sph.r);
           }
         }
       }
-
       for (let i = 0; i < capeParticles.length; i++) {
-        capePositions[i * 3] = capeParticles[i].pos.x;
-        capePositions[i * 3 + 1] = capeParticles[i].pos.y;
-        capePositions[i * 3 + 2] = capeParticles[i].pos.z;
+        capePositions[i * 3] = capeParticles[i].pos.x; capePositions[i * 3 + 1] = capeParticles[i].pos.y; capePositions[i * 3 + 2] = capeParticles[i].pos.z;
       }
-      capeGeo.attributes.position.needsUpdate = true;
-      capeGeo.computeVertexNormals();
+      capeGeo.attributes.position.needsUpdate = true; capeGeo.computeVertexNormals();
     }
 
-    // --- Ragdoll & Stumble Physics ---
+    // --- Ragdoll & Stumble ---
     function clearRagdoll() {
       if (!ragdollBodies) return;
       for (const c of ragdollConstraints) physWorld.removeConstraint(c);
@@ -817,18 +701,12 @@
     function activateRagdoll(initialPush = new THREE.Vector3()) {
       if (!modelRoot || !bones.Hips) return;
       clearRagdoll();
-      ragdollActive = true; activeAction = null; activeCreativeMotion = null; stumbleState.active = false;
+      ragdollActive = true; activeAction = null; activeCreativeMotion = null; stumbleState.active = false; seatedOnSurface = false;
       const wp = (n) => { const v = new THREE.Vector3(); if (bones[n]) bones[n].getWorldPosition(v); return v; };
       const mk = (pos, r, mass) => {
-        const b = new CANNON.Body({
-          mass, material: matLimb, shape: new CANNON.Sphere(r),
-          linearDamping: 0.35, angularDamping: 0.6,
-          collisionFilterGroup: GRP_LIMB, collisionFilterMask: GRP_WORLD | GRP_PROP
-        });
-        b.position.set(pos.x, Math.max(r + 0.02, pos.y), pos.z);
-        b.velocity.set(initialPush.x, initialPush.y, initialPush.z);
-        physWorld.addBody(b);
-        return b;
+        const b = new CANNON.Body({ mass, material: matLimb, shape: new CANNON.Sphere(r), linearDamping: 0.35, angularDamping: 0.6, collisionFilterGroup: GRP_LIMB, collisionFilterMask: GRP_WORLD | GRP_PROP });
+        b.position.set(pos.x, Math.max(r + 0.02, pos.y), pos.z); b.velocity.set(initialPush.x, initialPush.y, initialPush.z);
+        physWorld.addBody(b); return b;
       };
       ragdollBodies = {
         hips: mk(wp('Hips'), 0.14, 14), chest: mk(wp('Spine2'), 0.15, 12), head: mk(wp('Head'), 0.11, 5),
@@ -837,25 +715,21 @@
         lKnee: mk(wp('LeftLeg'), 0.09, 5), lFoot: mk(wp('LeftFoot'), 0.08, 3),
         rKnee: mk(wp('RightLeg'), 0.09, 5), rFoot: mk(wp('RightFoot'), 0.08, 3)
       };
-      const link = (a, b, s = 1e6) => {
-        const c = new CANNON.DistanceConstraint(a, b, Math.max(0.12, a.position.distanceTo(b.position)), s);
-        physWorld.addConstraint(c); ragdollConstraints.push(c);
-      };
+      const link = (a, b, s = 1e6) => { const c = new CANNON.DistanceConstraint(a, b, Math.max(0.12, a.position.distanceTo(b.position)), s); physWorld.addConstraint(c); ragdollConstraints.push(c); };
       link(ragdollBodies.hips, ragdollBodies.chest); link(ragdollBodies.chest, ragdollBodies.head);
       link(ragdollBodies.chest, ragdollBodies.lElbow); link(ragdollBodies.lElbow, ragdollBodies.lHand);
       link(ragdollBodies.chest, ragdollBodies.rElbow); link(ragdollBodies.rElbow, ragdollBodies.rHand);
       link(ragdollBodies.hips, ragdollBodies.lKnee); link(ragdollBodies.lKnee, ragdollBodies.lFoot);
       link(ragdollBodies.hips, ragdollBodies.rKnee); link(ragdollBodies.rKnee, ragdollBodies.rFoot);
       link(ragdollBodies.hips, ragdollBodies.head, 4000);
-      statusBadge.textContent = 'Physics: Ragdoll Active (say "stand up" or click Stand/Reset)';
+      statusBadge.textContent = 'Physics: Ragdoll Collapse (say "stand up" or click Stand/Reset)';
     }
 
     function syncPoseFromRagdoll() {
       if (!ragdollBodies || !charBasis) return;
       const v = (b) => new THREE.Vector3(b.position.x, b.position.y, b.position.z);
       const sd = (vec, fb) => (vec.lengthSq() > 1e-6 ? vec.normalize() : fb.clone());
-      const pHips = v(ragdollBodies.hips), pChest = v(ragdollBodies.chest);
-      const hipsOffset = pHips.clone().sub(restHipsWorldPos);
+      const pHips = v(ragdollBodies.hips), pChest = v(ragdollBodies.chest), hipsOffset = pHips.clone().sub(restHipsWorldPos);
       targetPose.hipX = THREE.MathUtils.clamp(hipsOffset.x, -10, 10);
       targetPose.hipY = THREE.MathUtils.clamp(hipsOffset.y, -1.0, 4.0);
       targetPose.hipZ = THREE.MathUtils.clamp(hipsOffset.z, -10, 10);
@@ -866,8 +740,7 @@
       const invHipQ = qAxis(charBasis.forward, -targetPose.hipRoll).multiply(qAxis(charBasis.left, -targetPose.hipPitch)).multiply(qAxis(charBasis.up, -targetPose.hipYaw));
       const mapArm = (isL, sh, el, ha) => {
         const sV = isL ? charBasis.left : charBasis.right;
-        const u = sd(el.clone().sub(sh), sV).applyQuaternion(invHipQ);
-        const w = sd(ha.clone().sub(el), sV).applyQuaternion(invHipQ);
+        const u = sd(el.clone().sub(sh), sV).applyQuaternion(invHipQ), w = sd(ha.clone().sub(el), sV).applyQuaternion(invHipQ);
         const bend = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(w), -1, 1)));
         const fwd = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(charBasis.forward), -1, 1)));
         const down = THREE.MathUtils.radToDeg(Math.atan2(-u.dot(charBasis.up), u.dot(sV)));
@@ -877,10 +750,8 @@
       mapArm(true, pChest.clone().addScaledVector(charBasis.left, 0.16), v(ragdollBodies.lElbow), v(ragdollBodies.lHand));
       mapArm(false, pChest.clone().addScaledVector(charBasis.right, 0.16), v(ragdollBodies.rElbow), v(ragdollBodies.rHand));
       const mapLeg = (isL, hS, kn, fo) => {
-        const sV = isL ? charBasis.left : charBasis.right;
-        const downV = charBasis.up.clone().negate();
-        const u = sd(kn.clone().sub(hS), downV).applyQuaternion(invHipQ);
-        const w = sd(fo.clone().sub(kn), downV).applyQuaternion(invHipQ);
+        const sV = isL ? charBasis.left : charBasis.right, downV = charBasis.up.clone().negate();
+        const u = sd(kn.clone().sub(hS), downV).applyQuaternion(invHipQ), w = sd(fo.clone().sub(kn), downV).applyQuaternion(invHipQ);
         const bend = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(w), -1, 1)));
         const out = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(sV), -1, 1)));
         const fwd = THREE.MathUtils.radToDeg(Math.atan2(u.dot(charBasis.forward), -u.dot(charBasis.up)));
@@ -893,18 +764,18 @@
     }
 
     function startLoseBalance(dirX = 0.6, dirZ = 0.4, recover = false) {
-      clearRagdoll(); activeAction = null; activeCreativeMotion = null; pelvisIndependent = false; updatePelvisBtn();
-      stumbleState.active = true; stumbleState.pitch = 6; stumbleState.roll = -5;
+      clearRagdoll(); activeAction = null; activeCreativeMotion = null; pelvisIndependent = false; updatePelvisBtn(); seatedOnSurface = false;
+      stumbleState.active = true; stumbleState.pitch = 8; stumbleState.roll = -6;
       stumbleState.pitchVel = dirZ * 85; stumbleState.rollVel = -dirX * 95;
       stumbleState.vx = dirX * 1.4; stumbleState.vz = dirZ * 1.4; stumbleState.timer = 0; stumbleState.recover = recover;
-      statusBadge.textContent = 'Physics: Losing Balance (Stumbling)...';
+      statusBadge.textContent = 'Physics: Lost Balance! Falling...';
     }
 
     function stepStumblePhysics(dt) {
       if (!stumbleState.active) return;
       stumbleState.timer += dt;
-      stumbleState.pitchVel += Math.sin(THREE.MathUtils.degToRad(stumbleState.pitch)) * 220 * dt;
-      stumbleState.rollVel += Math.sin(THREE.MathUtils.degToRad(stumbleState.roll)) * 220 * dt;
+      stumbleState.pitchVel += Math.sin(THREE.MathUtils.degToRad(stumbleState.pitch)) * 240 * dt;
+      stumbleState.rollVel += Math.sin(THREE.MathUtils.degToRad(stumbleState.roll)) * 240 * dt;
       const wobble = Math.sin(stumbleState.timer * 9.5);
       stumbleState.pitch += stumbleState.pitchVel * dt; stumbleState.roll += stumbleState.rollVel * dt;
       targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + stumbleState.vx * dt, -9.8, 9.8);
@@ -918,17 +789,17 @@
       targetPose.lElbow = 35; targetPose.rElbow = 35;
       targetPose.lThighFwd = Math.max(-15, wobble * 45); targetPose.rThighFwd = Math.max(-15, -wobble * 45);
       targetPose.lKnee = 30 + Math.abs(wobble) * 35; targetPose.rKnee = 30 + Math.abs(-wobble) * 35;
-      if (stumbleState.recover && stumbleState.timer > 2.1) {
+      if (stumbleState.recover && stumbleState.timer > 2.0) {
         stumbleState.active = false;
         easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
         statusBadge.textContent = 'Recovered balance!'; return;
       }
-      if (Math.abs(stumbleState.pitch) > 38 || Math.abs(stumbleState.roll) > 38 || stumbleState.timer > 2.4) {
+      if (Math.abs(stumbleState.pitch) > 34 || Math.abs(stumbleState.roll) > 34 || stumbleState.timer > 2.0) {
         stumbleState.active = false; activateRagdoll(new THREE.Vector3(stumbleState.vx, 0.2, stumbleState.vz));
       }
     }
 
-    // --- Skeleton & Joint Limits ---
+    // --- Skeleton & Corrected Leg/Arm Bases ---
     const BONE_ALIASES = {
       Hips: ['Hips', 'Pelvis', 'hip', 'hips', 'Root'],
       Spine: ['Spine', 'spine_01', 'spine1'], Spine1: ['Spine1', 'Chest', 'spine_02'], Spine2: ['Spine2', 'UpperChest', 'spine_03'],
@@ -955,12 +826,9 @@
     function findBoneSmart(root, aliases) {
       const allBones = []; root.traverse(o => { if (o.isBone) allBones.push(o); });
       for (const alias of aliases) {
-        const lowerAlias = alias.toLowerCase();
-        const match = allBones.find(b => {
-          const clean = b.name.replace(/^mixamorig\d*:?/i, '').toLowerCase();
-          return clean === lowerAlias || clean.endsWith(lowerAlias);
-        });
-        if (match) return match;
+        const la = alias.toLowerCase();
+        const m = allBones.find(b => { const c = b.name.replace(/^mixamorig\d*:?/i, '').toLowerCase(); return c === la || c.endsWith(la); });
+        if (m) return m;
       }
       return null;
     }
@@ -973,28 +841,21 @@
     function initSkeleton(gltfScene) {
       clearRagdoll();
       if (modelRoot) scene.remove(modelRoot);
-      Object.keys(bones).forEach(k => delete bones[k]);
-      Object.keys(restData).forEach(k => delete restData[k]);
+      Object.keys(bones).forEach(k => delete bones[k]); Object.keys(restData).forEach(k => delete restData[k]);
       fingerRig.left = {}; fingerRig.right = {};
 
       modelRoot = gltfScene;
-      modelRoot.traverse((o) => {
-        o.frustumCulled = false;
-        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.visible = true; }
-      });
-
+      modelRoot.traverse((o) => { o.frustumCulled = false; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.visible = true; } });
       modelRoot.updateMatrixWorld(true);
       const rawBox = new THREE.Box3().setFromObject(modelRoot);
       modelRoot.scale.multiplyScalar(1.75 / Math.max(0.1, rawBox.max.y - rawBox.min.y));
       scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(modelRoot);
       modelRoot.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-      baseRootPos.copy(modelRoot.position);
-      modelRoot.updateMatrixWorld(true);
+      baseRootPos.copy(modelRoot.position); modelRoot.updateMatrixWorld(true);
 
       for (const [key, aliases] of Object.entries(BONE_ALIASES)) {
-        const b = findBoneSmart(modelRoot, aliases);
-        if (b) { bones[key] = b; restData[key] = recordBoneRest(b); }
+        const b = findBoneSmart(modelRoot, aliases); if (b) { bones[key] = b; restData[key] = recordBoneRest(b); }
       }
 
       const wp = (name, fb = new THREE.Vector3()) => { const v = new THREE.Vector3(); if (bones[name]) { bones[name].getWorldPosition(v); return v; } return fb.clone(); };
@@ -1023,9 +884,10 @@
         const hinge = sd(new THREE.Vector3().crossVectors(restU, bend), up.clone().negate());
         return { restU, bend, hinge, invRestMat: new THREE.Matrix4().makeBasis(restU, bend, hinge).transpose() };
       };
+      // Singularity-free Leg Frame anchored to Left-Right knee hinge!
       const buildLegFrame = (restU) => {
-        const backBend = sd(forward.clone().negate().addScaledVector(restU, forward.dot(restU)), forward.clone().negate());
-        const hinge = sd(new THREE.Vector3().crossVectors(restU, backBend), left);
+        const hinge = sd(left.clone().addScaledVector(restU, -left.dot(restU)), left);
+        const backBend = sd(new THREE.Vector3().crossVectors(hinge, restU), forward.clone().negate());
         return { restU, backBend, hinge, invRestMat: new THREE.Matrix4().makeBasis(restU, backBend, hinge).transpose() };
       };
 
@@ -1092,8 +954,8 @@
       hipX: [-10, 10], hipY: [-1.1, 4.0], hipZ: [-10, 10],
       hipPitch: [-120, 120], hipYaw: [-180, 180], hipRoll: [-120, 120],
       lShoulderUp: [-20, 40], rShoulderUp: [-20, 40],
-      lArmDown: [-120, 105], lArmFwd: [-70, 140], lArmTwist: [-130, 130], lElbow: [0, 145], lWristPitch: [-70, 70],
-      rArmDown: [-120, 105], rArmFwd: [-70, 140], rArmTwist: [-130, 130], rElbow: [0, 145], rWristPitch: [-70, 70],
+      lArmDown: [-120, 95], lArmFwd: [-70, 140], lArmTwist: [-130, 130], lElbow: [0, 145], lWristPitch: [-70, 70],
+      rArmDown: [-120, 95], rArmFwd: [-70, 140], rArmTwist: [-130, 130], rElbow: [0, 145], rWristPitch: [-70, 70],
       torsoPitch: [-45, 75], torsoYaw: [-75, 75], torsoRoll: [-45, 45],
       headPitch: [-45, 50], headYaw: [-75, 75], headRoll: [-40, 40],
       lThighFwd: [-65, 125], lThighOut: [-25, 85], lKnee: [0, 145],
@@ -1105,12 +967,12 @@
     const DEFAULT_POSE = {
       hipX: 0, hipY: 0, hipZ: 0, hipPitch: 0, hipYaw: 0, hipRoll: 0,
       lShoulderUp: 0, rShoulderUp: 0,
-      lArmDown: 78, lArmFwd: 6, lArmTwist: 0, lElbow: 14, lWristPitch: 0,
-      rArmDown: 78, rArmFwd: 6, rArmTwist: 0, rElbow: 14, rWristPitch: 0,
+      lArmDown: 72, lArmFwd: 6, lArmTwist: 0, lElbow: 14, lWristPitch: 0,
+      rArmDown: 72, rArmFwd: 6, rArmTwist: 0, rElbow: 14, rWristPitch: 0,
       torsoPitch: 0, torsoYaw: 0, torsoRoll: 0,
       headPitch: 0, headYaw: 0, headRoll: 0,
-      lThighFwd: 0, lThighOut: 2, lKnee: 0,
-      rThighFwd: 0, rThighOut: 2, rKnee: 0,
+      lThighFwd: 0, lThighOut: 3, lKnee: 0,
+      rThighFwd: 0, rThighOut: 3, rKnee: 0,
       lThumbCurl: 12, lIndexCurl: 12, lMiddleCurl: 12, lRingCurl: 12, lPinkyCurl: 12,
       rThumbCurl: 12, rIndexCurl: 12, rMiddleCurl: 12, rRingCurl: 12, rPinkyCurl: 12,
       animMode: 'idle', animDir: 1, oscillations: []
@@ -1146,18 +1008,15 @@
     const currentPose = { ...DEFAULT_POSE };
     const chatHistory = [];
 
-    // Smooth Preparatory Ease-In Transition Trigger
-    function easeIntoPose(goalPose, glanceYaw = 0, prepDur = 0.32, blendDur = 0.65) {
-      transitionState.active = true;
-      transitionState.elapsed = 0;
-      transitionState.prepDur = prepDur;
-      transitionState.blendDur = blendDur;
+    function easeIntoPose(goalPose, glanceYaw = 0, prepDur = 0.28, blendDur = 0.62) {
+      transitionState.active = true; transitionState.elapsed = 0;
+      transitionState.prepDur = prepDur; transitionState.blendDur = blendDur;
       transitionState.startPose = { ...currentPose };
       transitionState.goalPose = sanitizePose(goalPose, targetPose);
       transitionState.glanceYaw = glanceYaw || (Math.abs(transitionState.goalPose.hipYaw - currentPose.hipYaw) > 10
         ? THREE.MathUtils.clamp((transitionState.goalPose.hipYaw - currentPose.hipYaw) * 0.35, -28, 28)
-        : (Math.sin(animClock * 3) * 8));
-      transitionState.glancePitch = 5;
+        : (Math.sin(animClock * 3) * 7));
+      transitionState.glancePitch = 4;
       Object.assign(targetPose, transitionState.goalPose);
     }
 
@@ -1173,31 +1032,31 @@
       updatePelvisBtn();
     };
 
-    // --- Built-in Mixamo Reference Library (Used as Creative Inspiration) ---
+    // --- Mixamo Library ---
     const MIXAMO_LIBRARY = new Map([
       ['walk', {
         duration: 1.05, loop: true, strideMeters: 1.25,
         frames: [
-          { lThighFwd: 24, lKnee: 8, rThighFwd: -18, rKnee: 16, lArmFwd: -18, rArmFwd: 20, lArmDown: 78, rArmDown: 78, torsoYaw: 5, hipY: 0 },
-          { lThighFwd: 4, lKnee: 14, rThighFwd: 10, rKnee: 46, lArmFwd: 2, rArmFwd: -2, lArmDown: 78, rArmDown: 78, torsoYaw: 0, hipY: -0.025 },
-          { lThighFwd: -18, lKnee: 16, rThighFwd: 24, rKnee: 8, lArmFwd: 20, rArmFwd: -18, lArmDown: 78, rArmDown: 78, torsoYaw: -5, hipY: 0 },
-          { lThighFwd: 10, lKnee: 46, rThighFwd: 4, rKnee: 14, lArmFwd: -2, rArmFwd: 2, lArmDown: 78, rArmDown: 78, torsoYaw: 0, hipY: -0.025 }
+          { lThighFwd: 24, lKnee: 8, rThighFwd: -18, rKnee: 18, lArmFwd: -18, rArmFwd: 20, lArmDown: 70, rArmDown: 70, lElbow: 20, rElbow: 20, torsoYaw: 5, hipY: 0 },
+          { lThighFwd: 4, lKnee: 14, rThighFwd: 10, rKnee: 46, lArmFwd: 2, rArmFwd: -2, lArmDown: 70, rArmDown: 70, lElbow: 24, rElbow: 24, torsoYaw: 0, hipY: -0.025 },
+          { lThighFwd: -18, lKnee: 18, rThighFwd: 24, rKnee: 8, lArmFwd: 20, rArmFwd: -18, lArmDown: 70, rArmDown: 70, lElbow: 20, rElbow: 20, torsoYaw: -5, hipY: 0 },
+          { lThighFwd: 10, lKnee: 46, rThighFwd: 4, rKnee: 14, lArmFwd: -2, rArmFwd: 2, lArmDown: 70, rArmDown: 70, lElbow: 24, rElbow: 24, torsoYaw: 0, hipY: -0.025 }
         ]
       }],
       ['run', {
         duration: 0.65, loop: true, strideMeters: 2.35,
         frames: [
-          { lThighFwd: 46, lKnee: 35, rThighFwd: -32, rKnee: 55, lArmFwd: -38, rArmFwd: 46, lElbow: 92, rElbow: 92, torsoPitch: 14, hipY: 0.05 },
-          { lThighFwd: 8, lKnee: 22, rThighFwd: 22, rKnee: 95, lArmFwd: 6, rArmFwd: -6, lElbow: 90, rElbow: 90, torsoPitch: 14, hipY: -0.02 },
-          { lThighFwd: -32, lKnee: 55, rThighFwd: 46, rKnee: 35, lArmFwd: 46, rArmFwd: -38, lElbow: 92, rElbow: 92, torsoPitch: 14, hipY: 0.05 },
-          { lThighFwd: 22, lKnee: 95, rThighFwd: 8, rKnee: 22, lArmFwd: -6, rArmFwd: 6, lElbow: 90, rElbow: 90, torsoPitch: 14, hipY: -0.02 }
+          { lThighFwd: 46, lKnee: 35, rThighFwd: -32, rKnee: 55, lArmFwd: -36, rArmFwd: 44, lArmDown: 66, rArmDown: 66, lElbow: 92, rElbow: 92, torsoPitch: 14, hipY: 0.04 },
+          { lThighFwd: 8, lKnee: 22, rThighFwd: 22, rKnee: 95, lArmFwd: 6, rArmFwd: -6, lArmDown: 66, rArmDown: 66, lElbow: 90, rElbow: 90, torsoPitch: 14, hipY: -0.02 },
+          { lThighFwd: -32, lKnee: 55, rThighFwd: 46, rKnee: 35, lArmFwd: 44, rArmFwd: -36, lArmDown: 66, rArmDown: 66, lElbow: 92, rElbow: 92, torsoPitch: 14, hipY: 0.04 },
+          { lThighFwd: 22, lKnee: 95, rThighFwd: 8, rKnee: 22, lArmFwd: -6, rArmFwd: 6, lArmDown: 66, rArmDown: 66, lElbow: 90, rElbow: 90, torsoPitch: 14, hipY: -0.02 }
         ]
       }],
       ['idle', {
         duration: 2.4, loop: true, strideMeters: 0,
         frames: [
-          { lArmDown: 78, rArmDown: 78, lElbow: 14, rElbow: 14, torsoRoll: -1.5, headYaw: -3 },
-          { lArmDown: 76, rArmDown: 76, lElbow: 16, rElbow: 16, torsoRoll: 1.5, headYaw: 3 }
+          { lArmDown: 72, rArmDown: 72, lElbow: 14, rElbow: 14, torsoRoll: -1.5, headYaw: -3 },
+          { lArmDown: 70, rArmDown: 70, lElbow: 16, rElbow: 16, torsoRoll: 1.5, headYaw: 3 }
         ]
       }],
       ['jump', {
@@ -1206,14 +1065,14 @@
           { hipY: -0.22, lThighFwd: 42, rThighFwd: 42, lKnee: 58, rKnee: 58, lArmFwd: -25, rArmFwd: -25, torsoPitch: 18 },
           { hipY: 0.58, lThighFwd: 18, rThighFwd: 28, lKnee: 35, rKnee: 55, lArmDown: -95, rArmDown: -95, torsoPitch: -4 },
           { hipY: -0.18, lThighFwd: 35, rThighFwd: 35, lKnee: 48, rKnee: 48, lArmDown: 60, rArmDown: 60, torsoPitch: 14 },
-          { hipY: 0, lThighFwd: 0, rThighFwd: 0, lKnee: 0, rKnee: 0, lArmDown: 78, rArmDown: 78, torsoPitch: 0 }
+          { hipY: 0, lThighFwd: 0, rThighFwd: 0, lKnee: 0, rKnee: 0, lArmDown: 72, rArmDown: 72, torsoPitch: 0 }
         ]
       }],
       ['sneak', {
         duration: 1.35, loop: true, strideMeters: 0.75,
         frames: [
-          { hipY: -0.24, torsoPitch: 24, lThighFwd: 42, lKnee: 52, rThighFwd: 6, rKnee: 62, lArmDown: 65, rArmDown: 65, lElbow: 72, rElbow: 72 },
-          { hipY: -0.26, torsoPitch: 24, lThighFwd: 6, lKnee: 62, rThighFwd: 42, rKnee: 52, lArmDown: 65, rArmDown: 65, lElbow: 72, rElbow: 72 }
+          { hipY: -0.24, torsoPitch: 24, lThighFwd: 42, lKnee: 52, rThighFwd: 6, rKnee: 62, lArmDown: 62, rArmDown: 62, lElbow: 72, rElbow: 72 },
+          { hipY: -0.26, torsoPitch: 24, lThighFwd: 6, lKnee: 62, rThighFwd: 42, rKnee: 52, lArmDown: 62, rArmDown: 62, lElbow: 72, rElbow: 72 }
         ]
       }],
       ['climb', {
@@ -1233,18 +1092,15 @@
       ['wave', {
         duration: 0.8, loop: true, strideMeters: 0,
         frames: [
-          { lArmDown: 78, rArmDown: -65, rArmFwd: 22, rArmTwist: -65, rElbow: 70 },
-          { lArmDown: 78, rArmDown: -65, rArmFwd: 22, rArmTwist: -65, rElbow: 102 }
+          { lArmDown: 72, rArmDown: -65, rArmFwd: 22, rArmTwist: -65, rElbow: 70 },
+          { lArmDown: 72, rArmDown: -65, rArmFwd: 22, rArmTwist: -65, rElbow: 102 }
         ]
       }]
     ]);
-
-    function refreshMixamoUI() {
-      mixamoLibList.textContent = 'Library references: ' + [...MIXAMO_LIBRARY.keys()].join(', ');
-    }
+    function refreshMixamoUI() { mixamoLibList.textContent = 'Library references: ' + [...MIXAMO_LIBRARY.keys()].join(', '); }
     refreshMixamoUI();
 
-    // --- Arm & Leg Kinematics ---
+    // --- Arm & Singularity-Free Leg Kinematics (Torso-Clearance Protected!) ---
     function getUpperArmDir(side, downDeg, fwdDeg) {
       const sideVec = side === 'left' ? charBasis.left : charBasis.right;
       const dRad = THREE.MathUtils.degToRad(downDeg), fRad = THREE.MathUtils.degToRad(fwdDeg);
@@ -1252,14 +1108,25 @@
       if (d1.lengthSq() < 1e-6) return sideVec.clone();
       d1.normalize();
       const targetDir = d1.multiplyScalar(Math.cos(fRad)).addScaledVector(charBasis.forward, Math.sin(fRad));
-      return targetDir.lengthSq() < 1e-6 ? sideVec.clone() : targetDir.normalize();
+      if (targetDir.lengthSq() < 1e-6) return sideVec.clone();
+      targetDir.normalize();
+
+      // Anti-torso-clipping: if arm is hanging near body side, keep minimum outward clearance!
+      if (downDeg > 45 && fwdDeg < 35) {
+        const minSide = 0.24;
+        const sideDot = targetDir.dot(sideVec);
+        if (sideDot < minSide) {
+          targetDir.addScaledVector(sideVec, minSide - sideDot).normalize();
+        }
+      }
+      return targetDir;
     }
 
     function applyUpperArm(side, downDeg, fwdDeg, twistDeg) {
       const isLeft = side === 'left', sideVec = isLeft ? charBasis.left : charBasis.right;
       const frame = isLeft ? charBasis.leftArmFrame : charBasis.rightArmFrame;
       const u = getUpperArmDir(side, downDeg, fwdDeg);
-      const poleRef = charBasis.forward.clone().multiplyScalar(-0.78).addScaledVector(charBasis.up, -0.45).addScaledVector(sideVec, 0.18).normalize();
+      const poleRef = charBasis.forward.clone().multiplyScalar(-0.78).addScaledVector(charBasis.up, -0.45).addScaledVector(sideVec, 0.22).normalize();
       const ortho = poleRef.clone().addScaledVector(u, -poleRef.dot(u));
       if (ortho.lengthSq() < 1e-4) { ortho.crossVectors(charBasis.up, u); if (ortho.lengthSq() < 1e-4) ortho.crossVectors(charBasis.forward, u); }
       const bendDir = ortho.normalize().negate().applyAxisAngle(u, THREE.MathUtils.degToRad(isLeft ? -twistDeg : twistDeg)).normalize();
@@ -1272,16 +1139,21 @@
       applyWorldDelta(isLeft ? 'LeftForeArm' : 'RightForeArm', qAxis(frame.hinge, bendDeg));
     }
 
+    // FIXED Singularity-Free Upper Leg: Never flips at 90 deg sitting!
     function applyUpperLeg(side, fwdDeg, outDeg, qCompensate = null) {
       const isLeft = side === 'left', frame = isLeft ? charBasis.leftLegFrame : charBasis.rightLegFrame;
       const sideVec = isLeft ? charBasis.left : charBasis.right;
       const fRad = THREE.MathUtils.degToRad(fwdDeg), oRad = THREE.MathUtils.degToRad(outDeg);
+
       const d1 = charBasis.up.clone().multiplyScalar(-Math.cos(fRad)).addScaledVector(charBasis.forward, Math.sin(fRad)).normalize();
       const u = d1.multiplyScalar(Math.cos(oRad)).addScaledVector(sideVec, Math.sin(oRad)).normalize();
-      const backRef = charBasis.forward.clone().negate(), backBend = backRef.clone().addScaledVector(u, -backRef.dot(u));
-      if (backBend.lengthSq() < 1e-4) backBend.copy(charBasis.up).negate();
-      backBend.normalize();
-      const hinge = new THREE.Vector3().crossVectors(u, backBend).normalize();
+
+      // Anchor knee hinge to charBasis.left (never flips at 90° sitting!)
+      const hinge = charBasis.left.clone().addScaledVector(u, -charBasis.left.dot(u));
+      if (hinge.lengthSq() < 1e-4) hinge.copy(charBasis.forward);
+      hinge.normalize();
+      const backBend = new THREE.Vector3().crossVectors(hinge, u).normalize();
+
       let qDelta = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, backBend, hinge).multiply(frame.invRestMat));
       if (qCompensate) qDelta = qCompensate.clone().multiply(qDelta);
       applyWorldDelta(isLeft ? 'LeftUpLeg' : 'RightUpLeg', qDelta);
@@ -1301,7 +1173,7 @@
       }
     }
 
-    // --- 2-Bone IK + Elbow/Knee IK Dragging ---
+    // --- 2-Bone IK + Elbow/Knee IK ---
     function solveTwoBoneIK(rootPos, targetPos, len1, len2, poleDir) {
       const diff = targetPos.clone().sub(rootPos), rawDist = diff.length();
       const d = THREE.MathUtils.clamp(rawDist, Math.abs(len1 - len2) + 0.02, (len1 + len2) * 0.992);
@@ -1316,29 +1188,18 @@
       return { u, bendDeg: THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(v), -1, 1))) };
     }
 
-    const ikHandles = {};
-    const ikGroup = new THREE.Group();
+    const ikHandles = {}, ikGroup = new THREE.Group();
     scene.add(ikGroup);
-
     const IK_CONFIG = [
-      { id: 'LeftHand', color: 0x38bdf8, radius: 0.05 },
-      { id: 'RightHand', color: 0x60a5fa, radius: 0.05 },
-      { id: 'LeftForeArm', color: 0xa78bfa, radius: 0.045 },  // Left Elbow IK!
-      { id: 'RightForeArm', color: 0xc084fc, radius: 0.045 }, // Right Elbow IK!
-      { id: 'LeftFoot', color: 0x34d399, radius: 0.055 },
-      { id: 'RightFoot', color: 0x2dd4bf, radius: 0.055 },
-      { id: 'LeftLeg', color: 0xa3e635, radius: 0.048 },      // Left Knee IK!
-      { id: 'RightLeg', color: 0x84cc16, radius: 0.048 },     // Right Knee IK!
-      { id: 'Head', color: 0xfbbf24, radius: 0.06 },
-      { id: 'Hips', color: 0xfb7185, radius: 0.072 }
+      { id: 'LeftHand', color: 0x38bdf8, radius: 0.05 }, { id: 'RightHand', color: 0x60a5fa, radius: 0.05 },
+      { id: 'LeftForeArm', color: 0xa78bfa, radius: 0.045 }, { id: 'RightForeArm', color: 0xc084fc, radius: 0.045 },
+      { id: 'LeftFoot', color: 0x34d399, radius: 0.055 }, { id: 'RightFoot', color: 0x2dd4bf, radius: 0.055 },
+      { id: 'LeftLeg', color: 0xa3e635, radius: 0.048 }, { id: 'RightLeg', color: 0x84cc16, radius: 0.048 },
+      { id: 'Head', color: 0xfbbf24, radius: 0.06 }, { id: 'Hips', color: 0xfb7185, radius: 0.072 }
     ];
     for (const cfg of IK_CONFIG) {
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(cfg.radius, 16, 12),
-        new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, depthTest: false })
-      );
-      mesh.renderOrder = 999; mesh.userData.ikId = cfg.id;
-      ikGroup.add(mesh); ikHandles[cfg.id] = mesh;
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(cfg.radius, 16, 12), new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.85, depthTest: false }));
+      mesh.renderOrder = 999; mesh.userData.ikId = cfg.id; ikGroup.add(mesh); ikHandles[cfg.id] = mesh;
     }
 
     toggleIkBtn.onclick = () => {
@@ -1349,13 +1210,10 @@
 
     function solveBodyIKDrag(ikId, worldTarget) {
       if (!charBasis || !bones.Hips) return;
-      activeAction = null; activeCreativeMotion = null; transitionState.active = false;
+      activeAction = null; activeCreativeMotion = null; transitionState.active = false; seatedOnSurface = false;
       targetPose.animMode = 'none'; targetPose.oscillations = [];
       const wp = (name) => { const v = new THREE.Vector3(); if (bones[name]) bones[name].getWorldPosition(v); return v; };
-
-      const bodyInvQ = qAxis(charBasis.forward, -targetPose.hipRoll)
-        .multiply(qAxis(charBasis.left, -targetPose.hipPitch))
-        .multiply(qAxis(charBasis.up, -targetPose.hipYaw));
+      const bodyInvQ = qAxis(charBasis.forward, -targetPose.hipRoll).multiply(qAxis(charBasis.left, -targetPose.hipPitch)).multiply(qAxis(charBasis.up, -targetPose.hipYaw));
 
       if (ikId === 'Hips') {
         const d = worldTarget.clone().sub(wp('Hips'));
@@ -1364,7 +1222,6 @@
         targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + d.z, -9.8, 9.8);
         return;
       }
-
       if (ikId === 'Head') {
         const dir = worldTarget.clone().sub(wp('Spine')), dist = dir.length();
         if (dist > 0.05) {
@@ -1381,12 +1238,9 @@
         }
         return;
       }
-
-      // Direct Elbow IK Dragging!
       if (ikId === 'LeftForeArm' || ikId === 'RightForeArm') {
         const isLeft = ikId === 'LeftForeArm', sideVec = isLeft ? charBasis.left : charBasis.right;
-        const shPos = wp(isLeft ? 'LeftArm' : 'RightArm');
-        const L1 = isLeft ? rigLengths.lArm1 : rigLengths.rArm1;
+        const shPos = wp(isLeft ? 'LeftArm' : 'RightArm'), L1 = isLeft ? rigLengths.lArm1 : rigLengths.rArm1;
         const diff = worldTarget.clone().sub(shPos), dist = diff.length();
         if (dist > L1 * 1.25 && dist > 1e-4) {
           const pull = diff.clone().divideScalar(dist);
@@ -1403,17 +1257,14 @@
         const fwdDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(charBasis.forward), -1, 1)));
         const ux = u.dot(sideVec), uy = u.dot(charBasis.up.clone().negate());
         const downDeg = (ux * ux + uy * uy > 0.02) ? THREE.MathUtils.radToDeg(Math.atan2(uy, ux)) : (isLeft ? targetPose.lArmDown : targetPose.rArmDown);
-        if (isLeft) { targetPose.lArmDown = THREE.MathUtils.clamp(downDeg, -120, 105); targetPose.lArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140); }
-        else { targetPose.rArmDown = THREE.MathUtils.clamp(downDeg, -120, 105); targetPose.rArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140); }
+        if (isLeft) { targetPose.lArmDown = THREE.MathUtils.clamp(downDeg, -120, 95); targetPose.lArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140); }
+        else { targetPose.rArmDown = THREE.MathUtils.clamp(downDeg, -120, 95); targetPose.rArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140); }
         return;
       }
-
-      // Direct Knee IK Dragging!
       if (ikId === 'LeftLeg' || ikId === 'RightLeg') {
         pelvisIndependent = false; updatePelvisBtn();
         const isLeft = ikId === 'LeftLeg', sideVec = isLeft ? charBasis.left : charBasis.right;
-        const hipJ = wp(isLeft ? 'LeftUpLeg' : 'RightUpLeg');
-        const L1 = isLeft ? rigLengths.lLeg1 : rigLengths.rLeg1;
+        const hipJ = wp(isLeft ? 'LeftUpLeg' : 'RightUpLeg'), L1 = isLeft ? rigLengths.lLeg1 : rigLengths.rLeg1;
         const diff = worldTarget.clone().sub(hipJ), dist = diff.length();
         if (dist > L1 * 1.4 && dist > 1e-4) {
           const bp = diff.clone().divideScalar(dist).multiplyScalar((dist - L1 * 1.4) * 0.65);
@@ -1428,13 +1279,10 @@
         else { targetPose.rThighFwd = THREE.MathUtils.clamp(fwdDeg, -65, 125); targetPose.rThighOut = THREE.MathUtils.clamp(outDeg, -25, 85); }
         return;
       }
-
       if (ikId === 'LeftHand' || ikId === 'RightHand') {
         const isLeft = ikId === 'LeftHand', sideVec = isLeft ? charBasis.left : charBasis.right;
-        const shPos = wp(isLeft ? 'LeftArm' : 'RightArm');
-        const L1 = isLeft ? rigLengths.lArm1 : rigLengths.rArm1, L2 = isLeft ? rigLengths.lArm2 : rigLengths.rArm2;
-        const maxReach = (L1 + L2) * 0.985;
-        const pullVec = worldTarget.clone().sub(shPos), dist = pullVec.length();
+        const shPos = wp(isLeft ? 'LeftArm' : 'RightArm'), L1 = isLeft ? rigLengths.lArm1 : rigLengths.rArm1, L2 = isLeft ? rigLengths.lArm2 : rigLengths.rArm2;
+        const maxReach = (L1 + L2) * 0.985, pullVec = worldTarget.clone().sub(shPos), dist = pullVec.length();
         if (dist > maxReach * 0.88 && dist > 1e-4) {
           const pullDir = pullVec.clone().divideScalar(dist), over = Math.min(0.4, dist - maxReach * 0.88);
           targetPose.torsoPitch = THREE.MathUtils.clamp(targetPose.torsoPitch + pullDir.dot(charBasis.forward) * over * 65, -40, 70);
@@ -1447,23 +1295,20 @@
           }
         }
         const localTarget = worldTarget.clone().sub(shPos).applyQuaternion(bodyInvQ);
-        const pole = charBasis.forward.clone().multiplyScalar(-0.78).addScaledVector(charBasis.up, -0.45).addScaledVector(sideVec, 0.18).normalize();
+        const pole = charBasis.forward.clone().multiplyScalar(-0.78).addScaledVector(charBasis.up, -0.45).addScaledVector(sideVec, 0.22).normalize();
         const { u, bendDeg } = solveTwoBoneIK(new THREE.Vector3(), localTarget, L1, L2, pole);
         const fwdDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(charBasis.forward), -1, 1)));
         const ux = u.dot(sideVec), uy = u.dot(charBasis.up.clone().negate());
         const downDeg = (ux * ux + uy * uy > 0.02) ? THREE.MathUtils.radToDeg(Math.atan2(uy, ux)) : (isLeft ? targetPose.lArmDown : targetPose.rArmDown);
-        if (isLeft) { targetPose.lArmDown = THREE.MathUtils.clamp(downDeg, -120, 105); targetPose.lArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140); targetPose.lArmTwist = 0; targetPose.lElbow = THREE.MathUtils.clamp(bendDeg, 0, 145); }
-        else { targetPose.rArmDown = THREE.MathUtils.clamp(downDeg, -120, 105); targetPose.rArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140); targetPose.rArmTwist = 0; targetPose.rElbow = THREE.MathUtils.clamp(bendDeg, 0, 145); }
+        if (isLeft) { targetPose.lArmDown = THREE.MathUtils.clamp(downDeg, -120, 95); targetPose.lArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140); targetPose.lArmTwist = 0; targetPose.lElbow = THREE.MathUtils.clamp(bendDeg, 0, 145); }
+        else { targetPose.rArmDown = THREE.MathUtils.clamp(downDeg, -120, 95); targetPose.rArmFwd = THREE.MathUtils.clamp(fwdDeg, -70, 140); targetPose.rArmTwist = 0; targetPose.rElbow = THREE.MathUtils.clamp(bendDeg, 0, 145); }
         return;
       }
-
       if (ikId === 'LeftFoot' || ikId === 'RightFoot') {
         pelvisIndependent = false; updatePelvisBtn();
         const isLeft = ikId === 'LeftFoot', sideVec = isLeft ? charBasis.left : charBasis.right;
-        const hipJ = wp(isLeft ? 'LeftUpLeg' : 'RightUpLeg');
-        const L1 = isLeft ? rigLengths.lLeg1 : rigLengths.rLeg1, L2 = isLeft ? rigLengths.lLeg2 : rigLengths.rLeg2;
-        const maxReach = (L1 + L2) * 0.985;
-        const pullVec = worldTarget.clone().sub(hipJ), dist = pullVec.length();
+        const hipJ = wp(isLeft ? 'LeftUpLeg' : 'RightUpLeg'), L1 = isLeft ? rigLengths.lLeg1 : rigLengths.rLeg1, L2 = isLeft ? rigLengths.lLeg2 : rigLengths.rLeg2;
+        const maxReach = (L1 + L2) * 0.985, pullVec = worldTarget.clone().sub(hipJ), dist = pullVec.length();
         if (dist > maxReach && dist > 1e-4) {
           const bp = pullVec.clone().divideScalar(dist).multiplyScalar((dist - maxReach) * 0.85);
           targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + bp.x, -9.8, 9.8);
@@ -1500,145 +1345,196 @@
       const hitPoint = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) solveBodyIKDrag(activeDrag.id, hitPoint.add(dragOffset));
     });
-    const endDrag = (e) => {
-      if (activeDrag) {
-        activeDrag = null; controls.enabled = true;
-        if (renderer.domElement.hasPointerCapture?.(e.pointerId)) renderer.domElement.releasePointerCapture(e.pointerId);
-      }
-    };
+    const endDrag = (e) => { if (activeDrag) { activeDrag = null; controls.enabled = true; if (renderer.domElement.hasPointerCapture?.(e.pointerId)) renderer.domElement.releasePointerCapture(e.pointerId); } };
     renderer.domElement.addEventListener('pointerup', endDrag);
     renderer.domElement.addEventListener('pointercancel', endDrag);
 
-    // --- Creative Mixamo-Inspired Motion & Autonomous Arena Actions ---
+    // --- Creative Locomotion, Seat Improvisation & Real CoM Balance Physics ---
     function getFacingVector(yawDeg) {
       return charBasis.forward.clone().applyAxisAngle(charBasis.up, THREE.MathUtils.degToRad(yawDeg)).normalize();
     }
 
     function sampleRefCycleFrame(ref, t, styleOffsets = {}) {
-      const frames = ref.frames;
-      const n = frames.length;
-      const out = { ...DEFAULT_POSE, ...styleOffsets };
+      const frames = ref.frames, n = frames.length, out = { ...DEFAULT_POSE, ...styleOffsets };
       if (n === 0) return out;
       if (n === 1) {
-        for (const k of Object.keys(JOINT_LIMITS)) {
-          if (frames[0][k] !== undefined) out[k] = (frames[0][k]) + (styleOffsets[k] || 0);
-        }
+        for (const k of Object.keys(JOINT_LIMITS)) if (frames[0][k] !== undefined) out[k] = frames[0][k] + (styleOffsets[k] || 0);
         return out;
       }
       const dur = Math.max(0.2, ref.duration || 1.2);
       const norm = ref.loop ? ((t % dur) / dur) : Math.min(1, t / dur);
-      const prog = norm * (ref.loop ? n : (n - 1));
-      const i0 = Math.floor(prog) % n;
-      const i1 = ref.loop ? ((i0 + 1) % n) : Math.min(n - 1, i0 + 1);
-      const frac = prog - Math.floor(prog);
-
+      const prog = norm * (ref.loop ? n : (n - 1)), i0 = Math.floor(prog) % n, i1 = ref.loop ? ((i0 + 1) % n) : Math.min(n - 1, i0 + 1), frac = prog - Math.floor(prog);
       for (const k of Object.keys(JOINT_LIMITS)) {
         if (k === 'hipX' || k === 'hipZ' || k === 'hipYaw') continue;
-        const baseA = frames[i0][k] !== undefined ? frames[i0][k] : DEFAULT_POSE[k];
-        const baseB = frames[i1][k] !== undefined ? frames[i1][k] : DEFAULT_POSE[k];
-        const interp = THREE.MathUtils.lerp(baseA, baseB, frac);
-        // Layer creative styleOffsets on top of Mixamo inspiration!
+        const hasA = frames[i0][k] !== undefined, hasB = frames[i1][k] !== undefined;
+        const interp = THREE.MathUtils.lerp(hasA ? frames[i0][k] : DEFAULT_POSE[k], hasB ? frames[i1][k] : DEFAULT_POSE[k], frac);
         const offset = styleOffsets[k] !== undefined ? styleOffsets[k] : 0;
-        out[k] = (k === 'hipY' && frames[i0].hipY !== undefined)
-          ? interp + offset
-          : (frames[i0][k] !== undefined || frames[i1][k] !== undefined ? interp + offset : (styleOffsets[k] !== undefined ? styleOffsets[k] : DEFAULT_POSE[k]));
+        out[k] = (hasA || hasB) ? interp + offset : (styleOffsets[k] !== undefined ? styleOffsets[k] : DEFAULT_POSE[k]);
       }
       return out;
+    }
+
+    function checkPhysicalBalanceAndGravity(dt) {
+      if (!modelRoot || !charBasis || ragdollActive || stumbleState.active || activeDrag || activeAction || activeCreativeMotion || isAirborne) return;
+
+      const wp = (n) => { const v = new THREE.Vector3(); if (bones[n]) bones[n].getWorldPosition(v); return v; };
+      const pHips = wp('Hips'), pSp = wp('Spine2'), pHead = wp('Head');
+      const pLF = wp('LeftFoot'), pRF = wp('RightFoot');
+      const pLH = wp('LeftHand'), pRH = wp('RightHand');
+
+      // 1) No Sitting on Empty Air / Floating!
+      const sittingAttempt = (currentPose.lThighFwd > 55 && currentPose.lKnee > 45 && currentPose.rThighFwd > 55 && currentPose.rKnee > 45);
+      const supportSurf = getSupportSurfaceY(modelRoot.position.x, modelRoot.position.z, true);
+      const hipsHeightAboveSupport = pHips.y - (supportSurf + 0.08);
+
+      if (sittingAttempt && !seatedOnSurface && hipsHeightAboveSupport > 0.35) {
+        // Tried to sit on empty air! Gravity drops them onto the floor/butt!
+        addLog('Physics: Cannot sit on empty air! Falling onto floor...', 'msg-sys');
+        targetPose.hipY = -0.82; targetPose.hipPitch = -14; targetPose.lKnee = 22; targetPose.rKnee = 22;
+        seatedOnSurface = true;
+        return;
+      }
+
+      // 2) Real Center-of-Mass (CoM) Balance Physics: leaning too far causes a real fall!
+      if (!seatedOnSurface && targetPose.hipY >= -0.3) {
+        const com = pHips.clone().multiplyScalar(0.36)
+          .addScaledVector(pSp, 0.34)
+          .addScaledVector(pHead, 0.14)
+          .addScaledVector(pLH, 0.08)
+          .addScaledVector(pRH, 0.08);
+
+        const lGrounded = Math.abs(pLF.y - (floorRefWorldY + supportSurf)) < 0.16;
+        const rGrounded = Math.abs(pRF.y - (floorRefWorldY + supportSurf)) < 0.16;
+
+        let supportCenter = pLF.clone().add(pRF).multiplyScalar(0.5);
+        let maxRadius = 0.25;
+        if (lGrounded && !rGrounded) { supportCenter.copy(pLF); maxRadius = 0.16; }
+        else if (rGrounded && !lGrounded) { supportCenter.copy(pRF); maxRadius = 0.16; }
+        else if (!lGrounded && !rGrounded) { maxRadius = 0.05; }
+
+        const dx = com.x - supportCenter.x, dz = com.z - supportCenter.z;
+        const horizDist = Math.hypot(dx, dz);
+
+        if (horizDist > maxRadius) {
+          addLog(`Physics: Center of mass tipped (${horizDist.toFixed(2)}m > ${maxRadius}m)! Losing balance...`, 'msg-sys');
+          startLoseBalance(dx * 2.2, dz * 2.2, false);
+        }
+      }
     }
 
     function stepLocomotionAndActions(dt) {
       if (!charBasis || ragdollActive || stumbleState.active) return;
 
-      // 1) Creative Mixamo-inspired improvised motion
+      // Ballistic Gravity when airborne
+      if (isAirborne) {
+        verticalVel -= 9.81 * dt;
+        targetPose.hipY += verticalVel * dt;
+        currentPose.hipY = targetPose.hipY;
+        const surfY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ, true);
+        if (targetPose.hipY <= surfY && verticalVel <= 0) {
+          targetPose.hipY = surfY;
+          isAirborne = false; verticalVel = 0;
+          easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: surfY, hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw }, 0, 0.08, 0.35);
+        }
+      }
+
       if (activeCreativeMotion) {
         const cm = activeCreativeMotion;
-        // Wait for preparatory ease-in before full travel
         const easeWeight = transitionState.active
           ? THREE.MathUtils.smoothstep(Math.max(0, transitionState.elapsed - transitionState.prepDur * 0.5) / transitionState.blendDur, 0, 1)
           : 1;
         cm.t += dt * (cm.speedMult || 1.0);
-        const ref = MIXAMO_LIBRARY.get(cm.baseRefName) || (cm.customFrames ? { frames: cm.customFrames, duration: cm.duration || 1.4, loop: cm.loop !== false } : MIXAMO_LIBRARY.get('walk'));
+        const ref = MIXAMO_LIBRARY.get(cm.baseRefName) || MIXAMO_LIBRARY.get('walk');
         const sampled = sampleRefCycleFrame(ref, cm.t, cm.styleOffsets || {});
 
-        // Anti-foot-slide: travel speed matches reference stride * speedMult * easeWeight!
-        const baseStride = ref.strideMeters || 0;
-        const dir = cm.moveDir || 1;
+        const baseStride = ref.strideMeters || 0, dir = cm.moveDir || 1;
         if (baseStride > 0 && cm.moveInWorld !== false) {
           const facing = getFacingVector(targetPose.hipYaw);
           const worldVel = baseStride * (cm.speedMult || 1.0) * easeWeight;
           targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + facing.x * dir * worldVel * dt, -9.6, 9.6);
           targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + facing.z * dir * worldVel * dt, -9.6, 9.6);
-          const surfaceY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
-          sampled.hipY = surfaceY + (sampled.hipY || 0);
+          sampled.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) + (sampled.hipY || 0);
         }
-
         for (const k of Object.keys(JOINT_LIMITS)) {
-          if (k === 'hipX' || k === 'hipZ' || k === 'hipYaw') continue;
-          targetPose[k] = sampled[k];
+          if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw') targetPose[k] = sampled[k];
         }
         targetPose.oscillations = cm.oscillations || [];
-        targetPose.animMode = 'none';
         return;
       }
 
       if (!activeAction) return;
 
-      // 2) Walk / Move To Target Coordinate (Circles, Stairs, Ladder, Fence, Ball, Cube)
-      if (activeAction.type === 'goto_point' || activeAction.type === 'goto_kick' || activeAction.type === 'goto_pickup') {
+      if (activeAction.type === 'goto_point' || activeAction.type === 'goto_kick' || activeAction.type === 'goto_pickup' || activeAction.type === 'goto_sit_cube') {
         const tx = activeAction.targetBody ? activeAction.targetBody.position.x : activeAction.x;
         const tz = activeAction.targetBody ? activeAction.targetBody.position.z : activeAction.z;
-        const dx = tx - targetPose.hipX, dz = tz - targetPose.hipZ;
-        const dist = Math.hypot(dx, dz);
+        const dx = tx - targetPose.hipX, dz = tz - targetPose.hipZ, dist = Math.hypot(dx, dz);
 
-        if (dist > 0.08) {
+        if (dist > 0.08 && activeAction.phase === 'approach') {
           const desiredYaw = THREE.MathUtils.radToDeg(Math.atan2(dx, dz));
           let diffYaw = ((desiredYaw - targetPose.hipYaw + 540) % 360) - 180;
           targetPose.hipYaw += THREE.MathUtils.clamp(diffYaw, -170 * dt, 170 * dt);
         }
 
-        const stopDist = activeAction.type === 'goto_kick' ? 0.52 : (activeAction.type === 'goto_pickup' ? 0.62 : 0.22);
+        const stopDist = activeAction.type === 'goto_kick' ? 0.52 : (activeAction.type === 'goto_pickup' ? 0.62 : (activeAction.type === 'goto_sit_cube' ? 0.56 : 0.22));
         if (activeAction.phase === 'approach') {
           if (dist > stopDist) {
-            // Preparatory head glance toward destination before stepping!
             targetPose.headYaw = THREE.MathUtils.clamp((((THREE.MathUtils.radToDeg(Math.atan2(dx, dz)) - targetPose.hipYaw + 540) % 360) - 180) * 0.4, -35, 35);
-            const facing = getFacingVector(targetPose.hipYaw);
-            const spd = activeAction.speed || 1.35;
+            const facing = getFacingVector(targetPose.hipYaw), spd = activeAction.speed || 1.35;
             targetPose.hipX = THREE.MathUtils.clamp(targetPose.hipX + facing.x * spd * dt, -9.6, 9.6);
             targetPose.hipZ = THREE.MathUtils.clamp(targetPose.hipZ + facing.z * spd * dt, -9.6, 9.6);
             targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
 
-            // Sample walk cycle cleanly synced to spd (prevents foot sliding!)
-            const walkSample = sampleRefCycleFrame(MIXAMO_LIBRARY.get('walk'), animClock * (spd / 1.25), activeAction.styleOffsets || {});
+            const walkSample = sampleRefCycleFrame(MIXAMO_LIBRARY.get('walk'), animClock * (spd / 1.25), {});
             for (const k of Object.keys(JOINT_LIMITS)) {
               if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw' && k !== 'hipY' && k !== 'headYaw') targetPose[k] = walkSample[k];
             }
             targetPose.hipY += (walkSample.hipY || 0);
-            targetPose.animMode = 'none';
           } else {
-            targetPose.headYaw = 0;
-            activeAction.phase = 'execute';
-            activeAction.execTime = 0;
+            targetPose.headYaw = 0; activeAction.phase = 'execute'; activeAction.execTime = 0;
           }
         } else if (activeAction.phase === 'execute') {
           activeAction.execTime += dt;
           if (activeAction.type === 'goto_point') {
-            if (activeAction.onArrive) {
-              const fn = activeAction.onArrive;
-              activeAction = null;
-              fn();
+            if (activeAction.onArrive) { const fn = activeAction.onArrive; activeAction = null; fn(); }
+            else { easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw }); activeAction = null; }
+          } else if (activeAction.type === 'goto_sit_cube') {
+            // Turn back toward cube and physically sit on top of it!
+            const toCubeYaw = THREE.MathUtils.radToDeg(Math.atan2(cubeBody.position.x - targetPose.hipX, cubeBody.position.z - targetPose.hipZ));
+            const sitFacingYaw = ((toCubeYaw + 180 + 180) % 360) - 180;
+            let dy = ((sitFacingYaw - targetPose.hipYaw + 540) % 360) - 180;
+            targetPose.hipYaw += THREE.MathUtils.clamp(dy, -240 * dt, 240 * dt);
+
+            if (activeAction.execTime < 0.75) {
+              // Align back to cube & prepare knees
+              targetPose.lKnee = 30; targetPose.rKnee = 30; targetPose.torsoPitch = 12;
             } else {
-              easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
-              activeAction = null;
+              // Sit cleanly onto cube top (cubeTopY = 0.46m -> hipY = -0.44m relative to standing 0.95m!)
+              seatedOnSurface = true;
+              pelvisIndependent = false; updatePelvisBtn();
+              const cubeTopY = cubeBody.position.y + CUBE_HALF;
+              const sitHipY = (cubeTopY - 0.88);
+              targetPose.hipX = THREE.MathUtils.lerp(targetPose.hipX, cubeBody.position.x, 5 * dt);
+              targetPose.hipZ = THREE.MathUtils.lerp(targetPose.hipZ, cubeBody.position.z, 5 * dt);
+              targetPose.hipY = sitHipY;
+              targetPose.lThighFwd = 88; targetPose.rThighFwd = 88;
+              targetPose.lKnee = 88; targetPose.rKnee = 88;
+              targetPose.torsoPitch = 6;
+              targetPose.lArmDown = 68; targetPose.rArmDown = 68;
+              targetPose.lArmFwd = 28; targetPose.rArmFwd = 28;
+              targetPose.lElbow = 52; targetPose.rElbow = 52;
+              if (activeAction.execTime > 1.5) {
+                activeAction = null;
+                statusBadge.textContent = 'Sitting physically on the Blue Cube!';
+              }
             }
           } else if (activeAction.type === 'goto_kick') {
-            if (activeAction.execTime < 0.28) {
-              targetPose.rThighFwd = -35; targetPose.rKnee = 68; targetPose.torsoPitch = 10;
-            } else if (activeAction.execTime < 0.58) {
+            if (activeAction.execTime < 0.28) { targetPose.rThighFwd = -35; targetPose.rKnee = 68; targetPose.torsoPitch = 10; }
+            else if (activeAction.execTime < 0.58) {
               targetPose.rThighFwd = 86; targetPose.rKnee = 10; targetPose.torsoPitch = -12;
               if (!activeAction.kicked) {
                 activeAction.kicked = true;
-                const kickDir = getFacingVector(targetPose.hipYaw);
-                activeAction.targetBody.applyImpulse(new CANNON.Vec3(kickDir.x * 8.0, 4.4, kickDir.z * 8.0));
+                const kf = getFacingVector(targetPose.hipYaw);
+                activeAction.targetBody.applyImpulse(new CANNON.Vec3(kf.x * 8.0, 4.4, kf.z * 8.0));
               }
             } else {
               easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
@@ -1648,46 +1544,29 @@
             pelvisIndependent = false; updatePelvisBtn();
             if (activeAction.execTime < 0.55) {
               targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ) - 0.38;
-              targetPose.lThighFwd = 62; targetPose.lKnee = 80;
-              targetPose.rThighFwd = 62; targetPose.rKnee = 80;
-              targetPose.torsoPitch = 38;
-              targetPose.rArmDown = 55; targetPose.rArmFwd = 75; targetPose.rElbow = 25;
+              targetPose.lThighFwd = 62; targetPose.lKnee = 80; targetPose.rThighFwd = 62; targetPose.rKnee = 80;
+              targetPose.torsoPitch = 38; targetPose.rArmDown = 55; targetPose.rArmFwd = 75; targetPose.rElbow = 25;
               targetPose.rThumbCurl = 8; targetPose.rIndexCurl = 8; targetPose.rMiddleCurl = 8;
             } else if (activeAction.execTime < 1.05) {
               if (!heldProp) {
                 const body = activeAction.targetBody;
-                heldProp = {
-                  body,
-                  hand: 'RightHand',
-                  origMass: body.mass,
-                  radius: body === ballBody ? BALL_RADIUS : CUBE_HALF
-                };
-                // Disable self-collision with bot's limb colliders so it NEVER glitches inside hand!
+                heldProp = { body, hand: 'RightHand', origMass: body.mass, radius: body === ballBody ? BALL_RADIUS : CUBE_HALF };
                 body.collisionFilterMask = GRP_WORLD | GRP_PROP;
                 applyHandPreset('fist', targetPose);
               }
               targetPose.hipY = getSupportSurfaceY(targetPose.hipX, targetPose.hipZ);
-              targetPose.lThighFwd = 0; targetPose.lKnee = 0;
-              targetPose.rThighFwd = 0; targetPose.rKnee = 0;
-              targetPose.torsoPitch = 0;
-              targetPose.rArmDown = 58; targetPose.rArmFwd = 72; targetPose.rElbow = 72;
-            } else {
-              activeAction = null;
-              pelvisIndependent = true; updatePelvisBtn();
-            }
+              targetPose.lThighFwd = 0; targetPose.lKnee = 0; targetPose.rThighFwd = 0; targetPose.rKnee = 0;
+              targetPose.torsoPitch = 0; targetPose.rArmDown = 58; targetPose.rArmFwd = 72; targetPose.rElbow = 72;
+            } else { activeAction = null; pelvisIndependent = true; updatePelvisBtn(); }
           }
         }
         return;
       }
 
-      // 3) Climb Ladder Action
       if (activeAction.type === 'climb_ladder') {
         activeAction.t = (activeAction.t || 0) + dt;
-        const climbRef = MIXAMO_LIBRARY.get('climb');
-        const samp = sampleRefCycleFrame(climbRef, activeAction.t, {});
-        for (const k of Object.keys(JOINT_LIMITS)) {
-          if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw' && k !== 'hipY') targetPose[k] = samp[k];
-        }
+        const samp = sampleRefCycleFrame(MIXAMO_LIBRARY.get('climb'), activeAction.t, {});
+        for (const k of Object.keys(JOINT_LIMITS)) if (k !== 'hipX' && k !== 'hipZ' && k !== 'hipYaw' && k !== 'hipY') targetPose[k] = samp[k];
         targetPose.hipY = Math.min(2.1, activeAction.t * 0.45);
         if (targetPose.hipY >= 2.08) {
           activeAction = null;
@@ -1696,11 +1575,9 @@
         return;
       }
 
-      // 4) Jump Over Fence Action
       if (activeAction.type === 'jump_fence') {
         activeAction.t = (activeAction.t || 0) + dt;
-        const t = activeAction.t;
-        const dir = getFacingVector(targetPose.hipYaw);
+        const t = activeAction.t, dir = getFacingVector(targetPose.hipYaw);
         if (t < 0.3) {
           targetPose.hipY = -0.24; targetPose.lThighFwd = 45; targetPose.rThighFwd = 45; targetPose.lKnee = 65; targetPose.rKnee = 65; targetPose.torsoPitch = 22;
         } else if (t < 1.15) {
@@ -1716,7 +1593,7 @@
       }
     }
 
-    // --- Render Pose with Preparatory Smoothstep Ease-In ---
+    // --- Render Pose ---
     function renderPose(dt) {
       if (!modelRoot || !charBasis) return;
       animClock += dt;
@@ -1731,29 +1608,19 @@
           Object.assign(currentPose, targetPose);
         } else if (transitionState.active) {
           transitionState.elapsed += dt;
-          const tPrep = transitionState.prepDur;
-          const tBlend = transitionState.blendDur;
-
+          const tPrep = transitionState.prepDur, tBlend = transitionState.blendDur;
           if (transitionState.elapsed < tPrep) {
-            // Preparatory anticipation: subtle head glance + slight weight-shift dip before moving!
-            const p = THREE.MathUtils.smoothstep(transitionState.elapsed / tPrep, 0, 1);
-            const dip = Math.sin(p * Math.PI);
-            for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) {
-              currentPose[k] = THREE.MathUtils.clamp(transitionState.startPose[k] ?? DEFAULT_POSE[k], min, max);
-            }
+            const p = THREE.MathUtils.smoothstep(transitionState.elapsed / tPrep, 0, 1), dip = Math.sin(p * Math.PI);
+            for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) currentPose[k] = THREE.MathUtils.clamp(transitionState.startPose[k] ?? DEFAULT_POSE[k], min, max);
             currentPose.headYaw = THREE.MathUtils.lerp(transitionState.startPose.headYaw, transitionState.glanceYaw, p);
             currentPose.headPitch = THREE.MathUtils.lerp(transitionState.startPose.headPitch, transitionState.glancePitch, p);
             currentPose.torsoYaw = transitionState.startPose.torsoYaw + transitionState.glanceYaw * 0.25 * p;
-            currentPose.lKnee = transitionState.startPose.lKnee + dip * 8;
-            currentPose.rKnee = transitionState.startPose.rKnee + dip * 8;
+            currentPose.lKnee = transitionState.startPose.lKnee + dip * 8; currentPose.rKnee = transitionState.startPose.rKnee + dip * 8;
             currentPose.hipY = transitionState.startPose.hipY - dip * 0.025;
           } else {
-            const bProg = Math.min(1, (transitionState.elapsed - tPrep) / tBlend);
-            const s = THREE.MathUtils.smoothstep(bProg, 0, 1);
+            const bProg = Math.min(1, (transitionState.elapsed - tPrep) / tBlend), s = THREE.MathUtils.smoothstep(bProg, 0, 1);
             for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) {
-              const a = safeNum(transitionState.startPose[k], DEFAULT_POSE[k], min, max);
-              const b = safeNum(targetPose[k], DEFAULT_POSE[k], min, max);
-              currentPose[k] = THREE.MathUtils.lerp(a, b, s);
+              currentPose[k] = THREE.MathUtils.lerp(safeNum(transitionState.startPose[k], DEFAULT_POSE[k], min, max), safeNum(targetPose[k], DEFAULT_POSE[k], min, max), s);
             }
             if (bProg >= 1) transitionState.active = false;
           }
@@ -1766,13 +1633,11 @@
       }
 
       const frame = { ...currentPose };
-      if (!ragdollActive && !stumbleState.active && !activeCreativeMotion && !activeAction && targetPose.animMode === 'idle') {
+      if (!ragdollActive && !stumbleState.active && !activeCreativeMotion && !activeAction && !seatedOnSurface && targetPose.animMode === 'idle') {
         const breath = Math.sin(animClock * 1.8) * 1.2;
         frame.lArmDown += breath; frame.rArmDown += breath;
       }
-      for (const osc of targetPose.oscillations || []) {
-        if (JOINT_LIMITS[osc.joint]) frame[osc.joint] += Math.sin(animClock * osc.freq + osc.phase) * osc.amp;
-      }
+      for (const osc of targetPose.oscillations || []) if (JOINT_LIMITS[osc.joint]) frame[osc.joint] += Math.sin(animClock * osc.freq + osc.phase) * osc.amp;
       for (const [k, [min, max]] of Object.entries(JOINT_LIMITS)) frame[k] = safeNum(frame[k], DEFAULT_POSE[k], min, max);
 
       const qHip = qAxis(charBasis.up, frame.hipYaw).multiply(qAxis(charBasis.left, frame.hipPitch)).multiply(qAxis(charBasis.forward, frame.hipRoll));
@@ -1794,11 +1659,11 @@
       applyWorldDelta('RightHand', qAxis(charBasis.up, frame.rWristPitch));
       applyFingers('right', frame);
 
+      // TRUE Pelvis-Independent Foot Locking!
       const legsMoving = Math.abs(frame.lThighFwd) > 4 || Math.abs(frame.rThighFwd) > 4 || frame.hipY > 0.08 || Math.abs(frame.hipPitch) > 50 || Math.abs(frame.hipRoll) > 50;
-      const shouldLockLegs = pelvisIndependent && !ragdollActive && !stumbleState.active && !activeCreativeMotion && !activeAction && !legsMoving;
-      const qHipTiltOnly = qAxis(charBasis.left, frame.hipPitch).multiply(qAxis(charBasis.forward, frame.hipRoll));
-      const qHipComp = shouldLockLegs ? qHipTiltOnly.clone().invert() : null;
+      const shouldLockLegs = pelvisIndependent && !ragdollActive && !stumbleState.active && !activeCreativeMotion && !activeAction && !seatedOnSurface && !legsMoving;
 
+      const qHipComp = shouldLockLegs ? qHip.clone().invert() : null;
       applyUpperLeg('left', frame.lThighFwd, frame.lThighOut, qHipComp);
       applyKnee('left', frame.lKnee);
       applyUpperLeg('right', frame.rThighFwd, frame.rThighOut, qHipComp);
@@ -1807,75 +1672,90 @@
       modelRoot.position.set(baseRootPos.x + frame.hipX, baseRootPos.y + frame.hipY, baseRootPos.z + frame.hipZ);
       modelRoot.updateMatrixWorld(true);
 
-      // Terrain-aware floor collision guard (supports stairs + prevents clipping underground)
-      const supportY = getSupportSurfaceY(modelRoot.position.x, modelRoot.position.z);
+      // Continuously run 2-bone Foot-Anchor IK when Pelvis Independent is ON so hips move WITHOUT dragging/rotating the legs!
+      if (shouldLockLegs && bones.LeftUpLeg && bones.RightUpLeg) {
+        const solveStandFoot = (isLeft, anchorPos) => {
+          const hipJ = new THREE.Vector3();
+          bones[isLeft ? 'LeftUpLeg' : 'RightUpLeg'].getWorldPosition(hipJ);
+          const L1 = isLeft ? rigLengths.lLeg1 : rigLengths.rLeg1, L2 = isLeft ? rigLengths.lLeg2 : rigLengths.rLeg2;
+          const surf = getSupportSurfaceY(anchorPos.x, anchorPos.z);
+          const footTarget = new THREE.Vector3(anchorPos.x, floorRefWorldY + surf, anchorPos.z);
+          const { u, bendDeg } = solveTwoBoneIK(new THREE.Vector3(), footTarget.sub(hipJ), L1, L2, getFacingVector(0));
+          const outDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(isLeft ? charBasis.left : charBasis.right), -1, 1)));
+          const fwdDeg = THREE.MathUtils.radToDeg(Math.atan2(u.dot(charBasis.forward), -u.dot(charBasis.up)));
+          applyUpperLeg(isLeft ? 'left' : 'right', fwdDeg, outDeg, qHipComp);
+          applyKnee(isLeft ? 'left' : 'right', bendDeg);
+          // Keep sole flat on ground
+          applyWorldDelta(isLeft ? 'LeftFoot' : 'RightFoot', qHipComp.clone().multiply(qAxis(charBasis.left, (fwdDeg - bendDeg) * 0.45)));
+        };
+        solveStandFoot(true, anchoredFeet.left);
+        solveStandFoot(false, anchoredFeet.right);
+        modelRoot.updateMatrixWorld(true);
+      } else if (seatedOnSurface) {
+        // Keep soles horizontal when sitting
+        applyWorldDelta('LeftFoot', qAxis(charBasis.left, (frame.lThighFwd - frame.lKnee) * 0.5));
+        applyWorldDelta('RightFoot', qAxis(charBasis.left, (frame.rThighFwd - frame.rKnee) * 0.5));
+        modelRoot.updateMatrixWorld(true);
+      }
+
+      // Terrain-aware floor collision guard
+      const supportY = getSupportSurfaceY(modelRoot.position.x, modelRoot.position.z, false);
       let minBodyY = Infinity;
       const tmp = new THREE.Vector3();
       for (const bn of ['Head', 'Spine2', 'Hips', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) {
-        if (bones[bn]) {
-          bones[bn].getWorldPosition(tmp);
-          if (Number.isFinite(tmp.y) && tmp.y < minBodyY) minBodyY = tmp.y;
-        }
+        if (bones[bn]) { bones[bn].getWorldPosition(tmp); if (Number.isFinite(tmp.y) && tmp.y < minBodyY) minBodyY = tmp.y; }
       }
       const targetFloorRef = floorRefWorldY + supportY;
-      if (Number.isFinite(minBodyY) && minBodyY < targetFloorRef && !activeAction?.type?.includes('climb_ladder')) {
+      if (Number.isFinite(minBodyY) && minBodyY < targetFloorRef && activeAction?.type !== 'climb_ladder') {
         modelRoot.position.y += (targetFloorRef - minBodyY);
         modelRoot.updateMatrixWorld(true);
       }
+
+      // Check Real CoM Balance & No-Floating Physics
+      checkPhysicalBalanceAndGravity(dt);
 
       const facingVec = getFacingVector(frame.hipYaw);
       facingArrow.position.set(modelRoot.position.x, supportY + 0.02, modelRoot.position.z);
       facingArrow.setDirection(facingVec);
 
-      for (const cfg of IK_CONFIG) {
-        if (bones[cfg.id] && ikHandles[cfg.id]) bones[cfg.id].getWorldPosition(ikHandles[cfg.id].position);
-      }
+      for (const cfg of IK_CONFIG) if (bones[cfg.id] && ikHandles[cfg.id]) bones[cfg.id].getWorldPosition(ikHandles[cfg.id].position);
 
-      // Update Kinematic Limb Colliders (velocity-clamped to eliminate glitching!)
       for (const c of COLLIDER_BONES) {
         const col = limbColliders[c.key];
         if (bones[c.key] && col) {
           bones[c.key].getWorldPosition(tmp);
           if (dt > 1e-4) {
-            const vx = THREE.MathUtils.clamp((tmp.x - col.prevPos.x) / dt, -10, 10);
-            const vy = THREE.MathUtils.clamp((tmp.y - col.prevPos.y) / dt, -10, 10);
-            const vz = THREE.MathUtils.clamp((tmp.z - col.prevPos.z) / dt, -10, 10);
-            col.body.velocity.set(vx, vy, vz);
+            col.body.velocity.set(
+              THREE.MathUtils.clamp((tmp.x - col.prevPos.x) / dt, -10, 10),
+              THREE.MathUtils.clamp((tmp.y - col.prevPos.y) / dt, -10, 10),
+              THREE.MathUtils.clamp((tmp.z - col.prevPos.z) / dt, -10, 10)
+            );
           }
-          col.body.position.set(tmp.x, tmp.y, tmp.z);
-          col.prevPos.copy(tmp);
+          col.body.position.set(tmp.x, tmp.y, tmp.z); col.prevPos.copy(tmp);
         }
       }
 
-      // Position Held Object Cleanly in Front of Palm (Zero self-collision overlap!)
       if (heldProp && bones[heldProp.hand]) {
         bones[heldProp.hand].getWorldPosition(tmp);
         const holdPos = tmp.clone().addScaledVector(facingVec, heldProp.radius + 0.06).add(new THREE.Vector3(0, -0.02, 0));
         holdPos.y = Math.max(heldProp.radius + supportY + 0.02, holdPos.y);
         heldProp.body.position.set(holdPos.x, holdPos.y, holdPos.z);
-        heldProp.body.velocity.set(0, 0, 0);
-        heldProp.body.angularVelocity.set(0, 0, 0);
+        heldProp.body.velocity.set(0, 0, 0); heldProp.body.angularVelocity.set(0, 0, 0);
       }
     }
 
-    // --- Natural Language & bot_training.txt Guide Parser ---
+    // --- bot_training.txt & Bind-Pose Mixamo FBX Retargeting ---
     function compileDescriptionToPose(desc, base = null) {
       const p = sanitizePose(base || DEFAULT_POSE);
       for (const c of desc.toLowerCase().split(/[,;]+|\band\b/).map(s => s.trim()).filter(Boolean)) {
         const kv = c.match(/^([a-z]+)\s+(-?\d+(?:\.\d+)?)$/i);
-        if (kv) {
-          const mk = Object.keys(JOINT_LIMITS).find(k => k.toLowerCase() === kv[1].toLowerCase());
-          if (mk) { p[mk] = parseFloat(kv[2]); continue; }
-        }
+        if (kv) { const mk = Object.keys(JOINT_LIMITS).find(k => k.toLowerCase() === kv[1].toLowerCase()); if (mk) { p[mk] = parseFloat(kv[2]); continue; } }
       }
       return sanitizePose(p);
     }
 
     function applyHandPreset(name, poseObj = targetPose) {
-      const setS = (p, t, i, m, r, pk) => {
-        poseObj[`${p}ThumbCurl`] = t; poseObj[`${p}IndexCurl`] = i;
-        poseObj[`${p}MiddleCurl`] = m; poseObj[`${p}RingCurl`] = r; poseObj[`${p}PinkyCurl`] = pk;
-      };
+      const setS = (p, t, i, m, r, pk) => { poseObj[`${p}ThumbCurl`] = t; poseObj[`${p}IndexCurl`] = i; poseObj[`${p}MiddleCurl`] = m; poseObj[`${p}RingCurl`] = r; poseObj[`${p}PinkyCurl`] = pk; };
       if (name === 'open') { setS('l', 8, 8, 8, 8, 8); setS('r', 8, 8, 8, 8, 8); }
       else if (name === 'fist') { setS('l', 80, 92, 92, 92, 92); setS('r', 80, 92, 92, 92, 92); }
       else if (name === 'point') { setS('r', 75, 4, 90, 90, 90); }
@@ -1885,9 +1765,7 @@
     function serializeMotionToTxt(name, duration, loop, frames) {
       const fStr = frames.map((fr, idx) => {
         const parts = [];
-        for (const k of Object.keys(JOINT_LIMITS)) {
-          if (fr[k] !== undefined && Math.abs(fr[k] - (DEFAULT_POSE[k] ?? 0)) > 0.02) parts.push(`${k} ${Number(fr[k].toFixed(2))}`);
-        }
+        for (const k of Object.keys(JOINT_LIMITS)) if (fr[k] !== undefined && Math.abs(fr[k] - (DEFAULT_POSE[k] ?? 0)) > 0.02) parts.push(`${k} ${Number(fr[k].toFixed(2))}`);
         return `Frame[${idx}]: ${parts.join(', ') || 'hipY 0'}`;
       }).join(' | ');
       return `Motion "${name}" (duration ${Number(duration.toFixed(2))}s, loop ${Boolean(loop)}): ${fStr}`;
@@ -1896,25 +1774,16 @@
     function parseTrainingText(txt) {
       learnedPoses.clear(); learnedMotions.clear(); learnedStyles.clear();
       for (const raw of txt.split(/\r?\n/)) {
-        const line = raw.trim();
-        if (!line || line.startsWith('#')) continue;
+        const line = raw.trim(); if (!line || line.startsWith('#')) continue;
         const poseM = line.match(/^Pose\s+"([^"]+)"\s*:\s*(.+)$/i);
         if (poseM) { learnedPoses.set(poseM[1].trim().toLowerCase(), compileDescriptionToPose(poseM[2].trim())); continue; }
-
         const styleM = line.match(/^Style\s+"([^"]+)"\s*:\s*(.+)$/i);
         if (styleM) {
           const name = styleM[1].trim().toLowerCase(), body = styleM[2];
-          const baseMatch = body.match(/baseReference\s+([a-z0-9 _-]+)/i);
-          const spdMatch = body.match(/speedMultiplier\s+([\d.]+)/i);
-          learnedStyles.set(name, {
-            name,
-            baseRefName: baseMatch ? baseMatch[1].trim().toLowerCase() : 'walk',
-            speedMult: spdMatch ? parseFloat(spdMatch[1]) : 1.0,
-            styleOffsets: compileDescriptionToPose(body, {})
-          });
+          const baseMatch = body.match(/baseReference\s+([a-z0-9 _-]+)/i), spdMatch = body.match(/speedMultiplier\s+([\d.]+)/i);
+          learnedStyles.set(name, { name, baseRefName: baseMatch ? baseMatch[1].trim().toLowerCase() : 'walk', speedMult: spdMatch ? parseFloat(spdMatch[1]) : 1.0, styleOffsets: compileDescriptionToPose(body, {}) });
           continue;
         }
-
         const motionM = line.match(/^Motion\s+"([^"]+)"\s*\(duration\s+([\d.]+)s,\s*loop\s+(true|false)\)\s*:\s*(.+)$/i);
         if (motionM) {
           const name = motionM[1].trim().toLowerCase(), duration = parseFloat(motionM[2]) || 1.5, loop = motionM[3].toLowerCase() === 'true';
@@ -1922,75 +1791,96 @@
           if (frames.length > 0) learnedMotions.set(name, { name, duration, loop, frames });
         }
       }
-
       poseButtons.innerHTML = '';
       for (const name of [...learnedStyles.keys(), ...learnedPoses.keys(), ...learnedMotions.keys()]) {
-        const btn = document.createElement('button');
-        btn.type = 'button'; btn.textContent = name;
-        btn.onclick = () => runUserInput(name);
-        poseButtons.appendChild(btn);
+        const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = name;
+        btn.onclick = () => runUserInput(name); poseButtons.appendChild(btn);
       }
     }
 
     function appendTrainingLine(line) {
-      const clean = String(line || '').trim();
-      if (!clean) return;
-      const cur = trainingEditor.value.trimEnd();
-      if (cur.split(/\r?\n/).includes(clean)) return;
+      const clean = String(line || '').trim(); if (!clean) return;
+      const cur = trainingEditor.value.trimEnd(); if (cur.split(/\r?\n/).includes(clean)) return;
       const updated = (cur ? cur + '\n' : '') + clean;
-      trainingEditor.value = updated;
-      localStorage.setItem(STORAGE_KEY, updated);
-      parseTrainingText(updated);
+      trainingEditor.value = updated; localStorage.setItem(STORAGE_KEY, updated); parseTrainingText(updated);
     }
 
-    // --- FBX / GLB Mixamo Library Import + Improved Timestamped Video Mocap ---
+    // FIXED Bind-Pose FBX Retargeting (Untwisted Mixamo Extraction!)
     const refAnimInput = document.getElementById('refAnimInput'), refVideoInput = document.getElementById('refVideoInput');
     const refVideoEl = document.getElementById('refVideoEl'), refDescInput = document.getElementById('refDescInput');
     const autoTrainRefBtn = document.getElementById('autoTrainRefBtn'), previewRefAnimBtn = document.getElementById('previewRefAnimBtn');
 
-    function sampleAnimationClipToFrames(rootObj, clip, numSamples = 10) {
+    function sampleAnimationClipToFrames(rootObj, clip, numSamples = 12) {
       rootObj.updateMatrixWorld(true);
-      const mixer = new THREE.AnimationMixer(rootObj);
-      mixer.clipAction(clip).play();
       const findB = (aliases) => findBoneSmart(rootObj, aliases);
-      const bHips = findB(BONE_ALIASES.Hips), bHead = findB(BONE_ALIASES.Head);
+      const bHips = findB(BONE_ALIASES.Hips), bHead = findB(BONE_ALIASES.Head), bSpine2 = findB(BONE_ALIASES.Spine2) || findB(BONE_ALIASES.Spine);
       const bLArm = findB(BONE_ALIASES.LeftArm), bLFore = findB(BONE_ALIASES.LeftForeArm), bLHand = findB(BONE_ALIASES.LeftHand);
       const bRArm = findB(BONE_ALIASES.RightArm), bRFore = findB(BONE_ALIASES.RightForeArm), bRHand = findB(BONE_ALIASES.RightHand);
-      const bLUp = findB(BONE_ALIASES.LeftUpLeg), bLLeg = findB(BONE_ALIASES.LeftLeg), bLFoot = findB(BONE_ALIASES.LeftFoot);
+      const bLUp = findB(BONE_ALIASES.LeftUpLeg), bLLeg = findB(BONE_ALIASES.LeftLeg), bLFoot = findB(BONE_ALIASES.LeftFoot), bLToe = findB(BONE_ALIASES.LeftToeBase);
       const bRUp = findB(BONE_ALIASES.RightUpLeg), bRLeg = findB(BONE_ALIASES.RightLeg), bRFoot = findB(BONE_ALIASES.RightFoot);
       const gp = (b) => { const v = new THREE.Vector3(); if (b) b.getWorldPosition(v); return v; };
+      const sd = (v, fb) => (v.lengthSq() > 1e-6 ? v.normalize() : fb.clone());
 
-      mixer.setTime(0); rootObj.updateMatrixWorld(true);
-      const h0 = gp(bHips), f0 = Math.min(gp(bLFoot).y, gp(bRFoot).y);
-      const scaleToBot = 1.75 / Math.max(0.2, gp(bHead).y - f0);
-      const up0 = gp(bHead).sub(h0).normalize();
-      const rawL = gp(bLArm).sub(gp(bRArm));
-      const left0 = rawL.addScaledVector(up0, -rawL.dot(up0)).normalize();
-      const fwd0 = new THREE.Vector3().crossVectors(left0, up0).normalize();
+      // Capture TRUE bind T-pose basis BEFORE running AnimationMixer!
+      const hBind = gp(bHips);
+      const fBind = Math.min(gp(bLFoot).y, gp(bRFoot).y);
+      const scaleToBot = 1.75 / Math.max(0.2, gp(bHead).y - fBind);
+      const upBind = sd(gp(bHead).sub(hBind), new THREE.Vector3(0, 1, 0));
+      const rawLBind = gp(bLArm).sub(gp(bRArm));
+      const leftBind = sd(rawLBind.addScaledVector(upBind, -rawLBind.dot(upBind)), new THREE.Vector3(1, 0, 0));
+      let fwdBind = sd(new THREE.Vector3().crossVectors(leftBind, upBind), new THREE.Vector3(0, 0, 1));
+      if (bLToe && bLFoot) {
+        const td = gp(bLToe).sub(gp(bLFoot)); td.addScaledVector(upBind, -td.dot(upBind));
+        if (td.lengthSq() > 1e-5 && td.dot(fwdBind) < 0) fwdBind.negate();
+      }
+      const qBindHips = new THREE.Quaternion();
+      if (bHips) bHips.getWorldQuaternion(qBindHips);
+      const invBindHips = qBindHips.clone().invert();
 
+      const mixer = new THREE.AnimationMixer(rootObj);
+      mixer.clipAction(clip).play();
       const frames = [], dur = Math.max(0.2, clip.duration);
+
       for (let i = 0; i < numSamples; i++) {
-        mixer.setTime((i / (numSamples - 1)) * dur); rootObj.updateMatrixWorld(true);
+        mixer.setTime((i / (numSamples - 1)) * dur);
+        rootObj.updateMatrixWorld(true);
+
         const pH = gp(bHips);
-        const fr = { hipY: THREE.MathUtils.clamp((pH.y - h0.y) * scaleToBot, -1.0, 2.5) };
-        const torsoU = gp(bHead).sub(pH).normalize();
-        fr.torsoPitch = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(torsoU.dot(fwd0), -0.9, 0.9)));
-        fr.torsoRoll = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-torsoU.dot(left0), -0.8, 0.8)));
+        const fr = { hipY: THREE.MathUtils.clamp((pH.y - hBind.y) * scaleToBot, -1.0, 2.5) };
+
+        // Extract current Hips/Torso frame relative to bind pose so arms/legs never twist when runner turns!
+        const qCurHips = new THREE.Quaternion();
+        if (bHips) bHips.getWorldQuaternion(qCurHips);
+        const qHipsDelta = qCurHips.multiply(invBindHips);
+        const curUp = upBind.clone().applyQuaternion(qHipsDelta).normalize();
+        const curLeft = leftBind.clone().applyQuaternion(qHipsDelta).normalize();
+        const curFwd = fwdBind.clone().applyQuaternion(qHipsDelta).normalize();
+
+        fr.hipPitch = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(curUp.dot(fwdBind), -0.95, 0.95))), -85, 85);
+        fr.hipRoll = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-curUp.dot(leftBind), -0.95, 0.95))), -85, 85);
+
+        const spineU = sd(gp(bHead).sub(pH), curUp);
+        fr.torsoPitch = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(spineU.dot(curFwd), -0.8, 0.8))), -45, 75);
+        fr.torsoRoll = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(-spineU.dot(curLeft), -0.8, 0.8))), -45, 45);
+
         const solveArm = (isL, bA, bF, bHa) => {
           if (!bA || !bF || !bHa) return;
-          const u = gp(bF).sub(gp(bA)).normalize(), w = gp(bHa).sub(gp(bF)).normalize(), sV = isL ? left0 : left0.clone().negate();
+          const u = sd(gp(bF).sub(gp(bA)), curLeft), w = sd(gp(bHa).sub(gp(bF)), curFwd);
+          const sV = isL ? curLeft : curLeft.clone().negate();
           const bend = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(w), -1, 1)));
-          const fwd = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(fwd0), -1, 1)));
-          const down = THREE.MathUtils.radToDeg(Math.atan2(-u.dot(up0), u.dot(sV)));
+          const fwd = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(curFwd), -1, 1)));
+          const down = THREE.MathUtils.radToDeg(Math.atan2(-u.dot(curUp), u.dot(sV)));
           if (isL) { fr.lArmDown = down; fr.lArmFwd = fwd; fr.lElbow = bend; } else { fr.rArmDown = down; fr.rArmFwd = fwd; fr.rElbow = bend; }
         };
         solveArm(true, bLArm, bLFore, bLHand); solveArm(false, bRArm, bRFore, bRHand);
+
         const solveLeg = (isL, bU, bL, bFo) => {
           if (!bU || !bL || !bFo) return;
-          const u = gp(bL).sub(gp(bU)).normalize(), w = gp(bFo).sub(gp(bL)).normalize(), sV = isL ? left0 : left0.clone().negate();
+          const u = sd(gp(bL).sub(gp(bU)), curUp.clone().negate()), w = sd(gp(bFo).sub(gp(bL)), curUp.clone().negate());
+          const sV = isL ? curLeft : curLeft.clone().negate();
           const bend = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(u.dot(w), -1, 1)));
           const out = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(u.dot(sV), -1, 1)));
-          const fwd = THREE.MathUtils.radToDeg(Math.atan2(u.dot(fwd0), -u.dot(up0)));
+          const fwd = THREE.MathUtils.radToDeg(Math.atan2(u.dot(curFwd), -u.dot(curUp)));
           if (isL) { fr.lThighFwd = fwd; fr.lThighOut = out; fr.lKnee = bend; } else { fr.rThighFwd = fwd; fr.rThighOut = out; fr.rKnee = bend; }
         };
         solveLeg(true, bLUp, bLLeg, bLFoot); solveLeg(false, bRUp, bRLeg, bRFoot);
@@ -2007,14 +1897,15 @@
       const onLoaded = (obj, clips) => {
         URL.revokeObjectURL(url);
         if (!clips || clips.length === 0) return addLog(`No animation clips found inside ${file.name}.`, 'msg-err');
-        const clip = clips[0], frames = sampleAnimationClipToFrames(obj, clip, 10);
-        // Add directly into Mixamo Inspiration Library!
+        const clip = clips[0], frames = sampleAnimationClipToFrames(obj, clip, 12);
         const strideEst = /walk|march|sneak/.test(baseName) ? 1.2 : (/run|sprint/.test(baseName) ? 2.3 : 0);
         MIXAMO_LIBRARY.set(baseName, { duration: Math.max(0.5, clip.duration), loop: true, strideMeters: strideEst, frames });
         refreshMixamoUI();
+        // Automatically save imported Mixamo reference to bot_training.txt!
+        appendTrainingLine(serializeMotionToTxt(baseName, Math.max(0.5, clip.duration), true, frames));
         loadedRef = { kind: 'anim', name: baseName, fileName: file.name, frames, duration: Math.max(0.5, clip.duration), loop: true };
         refVideoEl.style.display = 'none'; autoTrainRefBtn.disabled = false; previewRefAnimBtn.disabled = false;
-        addLog(`Added "${baseName}" from ${file.name} to Mixamo Reference Library! Gemini can now improvise from it.`, 'msg-bot');
+        addLog(`Imported & saved "${baseName}" from ${file.name} to Mixamo Library + bot_training.txt!`, 'msg-bot');
       };
       if (isFbx) new FBXLoader().load(url, (obj) => onLoaded(obj, obj.animations), undefined, (err) => addLog('FBX error: ' + err.message, 'msg-err'));
       else new GLTFLoader().load(url, (g) => onLoaded(g.scene, g.animations), undefined, (err) => addLog('GLB error: ' + err.message, 'msg-err'));
@@ -2022,9 +1913,9 @@
 
     previewRefAnimBtn.onclick = () => {
       if (loadedRef?.kind === 'anim') {
-        clearRagdoll(); stumbleState.active = false; activeAction = null; pelvisIndependent = false; updatePelvisBtn();
+        clearRagdoll(); stumbleState.active = false; activeAction = null; seatedOnSurface = false; pelvisIndependent = false; updatePelvisBtn();
         activeCreativeMotion = { baseRefName: loadedRef.name, speedMult: 1.0, styleOffsets: {}, moveInWorld: false, t: 0 };
-        addLog(`Previewing Mixamo reference "${loadedRef.name}".`, 'msg-sys');
+        addLog(`Playing Mixamo reference "${loadedRef.name}".`, 'msg-sys');
       }
     };
 
@@ -2033,27 +1924,14 @@
       const dur = Math.max(0.4, Math.min(videoEl.duration || 4, 20));
       const canvas = document.createElement('canvas');
       const scale = Math.min(1, 512 / Math.max(1, videoEl.videoWidth || 512));
-      canvas.width = Math.round((videoEl.videoWidth || 512) * scale);
-      canvas.height = Math.round((videoEl.videoHeight || 288) * scale);
-      const ctx = canvas.getContext('2d');
-      const images = [];
-
-      const seekTo = (t) => new Promise((res) => {
-        let done = false;
-        const finish = () => { if (!done) { done = true; res(); } };
-        videoEl.onseeked = finish;
-        videoEl.currentTime = t;
-        setTimeout(finish, 450); // Timeout guard so seek never hangs!
-      });
-
+      canvas.width = Math.round((videoEl.videoWidth || 512) * scale); canvas.height = Math.round((videoEl.videoHeight || 288) * scale);
+      const ctx = canvas.getContext('2d'), images = [];
+      const seekTo = (t) => new Promise((res) => { let done = false; const f = () => { if (!done) { done = true; res(); } }; videoEl.onseeked = f; videoEl.currentTime = t; setTimeout(f, 450); });
       for (let i = 0; i < count; i++) {
         const t = Math.min(dur - 0.04, (i / Math.max(1, count - 1)) * dur);
-        await seekTo(t);
-        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-        // Stamp timestamp directly onto image so Gemini perceives exact timing & speed
-        ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(6, 6, 125, 22);
-        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px monospace';
-        ctx.fillText(`Frame ${i + 1}/${count} t=${t.toFixed(2)}s`, 10, 21);
+        await seekTo(t); ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(6, 6, 130, 22);
+        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px monospace'; ctx.fillText(`Frame ${i + 1}/${count} t=${t.toFixed(2)}s`, 10, 21);
         images.push(canvas.toDataURL('image/jpeg', 0.78).split(',')[1]);
       }
       return { images, duration: dur };
@@ -2065,11 +1943,10 @@
       const baseName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().toLowerCase();
       refVideoEl.src = URL.createObjectURL(file); refVideoEl.style.display = 'block';
       previewRefAnimBtn.disabled = true; autoTrainRefBtn.disabled = true;
-      addLog(`Extracting 10 timestamped mocap frames from "${file.name}"...`, 'msg-sys');
       const { images, duration } = await extractVideoKeyframes(refVideoEl, 10);
       loadedRef = { kind: 'video', name: baseName, fileName: file.name, images, duration };
       autoTrainRefBtn.disabled = false;
-      addLog(`Video mocap ready (${images.length} frames, ${duration.toFixed(1)}s). Click "Auto-Observe & Train"!`, 'msg-bot');
+      addLog(`Video mocap ready (${images.length} frames). Click "Auto-Observe & Save"!`, 'msg-bot');
     });
 
     autoTrainRefBtn.onclick = async () => {
@@ -2078,95 +1955,69 @@
       if (loadedRef.kind === 'anim') {
         appendTrainingLine(serializeMotionToTxt(loadedRef.name, loadedRef.duration, true, loadedRef.frames));
         if (desc) appendTrainingLine(`Rule: Motion "${loadedRef.name}" style — ${desc}`);
-        addLog(`Saved "${loadedRef.name}" to bot_training.txt!`, 'msg-bot');
-        return;
+        addLog(`Saved "${loadedRef.name}" to bot_training.txt!`, 'msg-bot'); return;
       }
       if (loadedRef.kind === 'video') {
         if (!geminiKeyInput.value.trim()) return addLog('Paste your Gemini API key for video mocap!', 'msg-err');
         autoTrainRefBtn.disabled = true;
         try {
-          const prompt = `MOTION CAPTURE TASK: Analyze these ${loadedRef.images.length} sequential timestamped frames from video "${loadedRef.fileName}" (${loadedRef.duration.toFixed(1)}s).
-${desc ? `User context: "${desc}".` : `Infer movement from filename "${loadedRef.name}" and exact body posture in each frame.`}
-Track frame-by-frame:
-1. Torso pitch/roll/yaw & head tilt
-2. Left & Right upper-arm down/forward/twist + elbow bend (never confuse twist with elbow bend!)
-3. Left & Right thigh forward/out + knee bend + hip height (hipY)
-Return STRICT JSON:
-{
-  "motionName": "${loadedRef.name}",
-  "duration": ${Number(Math.min(loadedRef.duration, 4.5).toFixed(2))},
-  "loop": true,
-  "frames": [ 6 to 8 detailed keyframe pose objects capturing the full motion arc ],
-  "summaryRule": "One concise Rule sentence capturing the style/physics of this motion."
-}`;
+          const prompt = `MOTION CAPTURE: Analyze these ${loadedRef.images.length} sequential timestamped frames from "${loadedRef.fileName}" (${loadedRef.duration.toFixed(1)}s). ${desc ? `Context: "${desc}".` : `Infer from filename "${loadedRef.name}".`}
+Return STRICT JSON: { "motionName": "${loadedRef.name}", "duration": ${Number(Math.min(loadedRef.duration, 4.5).toFixed(2))}, "loop": true, "frames": [6 to 8 pose objects], "summaryRule": "One short Rule sentence." }`;
           const parts = [{ text: prompt }, ...loadedRef.images.map(data => ({ inlineData: { mimeType: 'image/jpeg', data } }))];
           const { parsed, modelUsed } = await askGeminiWithFallback(null, parts);
           const frames = (parsed.frames || []).map(f => sanitizePose(f));
           if (frames.length >= 2) {
-            const name = (parsed.motionName || loadedRef.name).toLowerCase();
-            const dur = safeNum(parsed.duration, 1.8, 0.4, 8), loop = parsed.loop !== false;
+            const name = (parsed.motionName || loadedRef.name).toLowerCase(), dur = safeNum(parsed.duration, 1.8, 0.4, 8), loop = parsed.loop !== false;
             appendTrainingLine(serializeMotionToTxt(name, dur, loop, frames));
             if (parsed.summaryRule) appendTrainingLine(`Rule: ${parsed.summaryRule}`);
             MIXAMO_LIBRARY.set(name, { duration: dur, loop, strideMeters: 0, frames }); refreshMixamoUI();
-            clearRagdoll(); stumbleState.active = false; activeAction = null; pelvisIndependent = false; updatePelvisBtn();
+            clearRagdoll(); stumbleState.active = false; activeAction = null; seatedOnSurface = false; pelvisIndependent = false; updatePelvisBtn();
             activeCreativeMotion = { baseRefName: name, speedMult: 1.0, styleOffsets: {}, moveInWorld: false, t: 0 };
-            addLog(`[${modelUsed}] Video mocap "${name}" learned & saved directly to bot_training.txt!`, 'msg-bot');
+            addLog(`[${modelUsed}] Video mocap "${name}" saved to bot_training.txt!`, 'msg-bot');
           }
-        } catch (err) {
-          addLog('Video mocap failed: ' + err.message, 'msg-err');
-        } finally {
-          autoTrainRefBtn.disabled = false;
-        }
+        } catch (err) { addLog('Video mocap failed: ' + err.message, 'msg-err'); }
+        finally { autoTrainRefBtn.disabled = false; }
       }
     };
 
-    // --- Gemini AI Brain (Reads bot_training.txt Guide + Mixamo References + Arena Layout) ---
+    // --- Gemini Brain with Situational Seat & Physics Awareness ---
     function buildSystemPrompt() {
       const facing = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
-      return `You are the creative 3D embodiment, choreography, and physics AI brain for a humanoid robot in a 22m x 22m training arena.
+      return `You are an intelligent, physically grounded 3D humanoid AI brain in a 22m x 22m arena.
 
-### PRIORITY #1 — USER'S bot_training.txt GUIDE (STRICTLY OBEY & APPLY MATCHING STYLES/RULES FIRST):
+### PRIORITY #1 — USER'S bot_training.txt GUIDE:
 ${trainingEditor.value}
 
-### MIXAMO REFERENCE LIBRARY (USE AS CREATIVE INSPIRATION, NOT RIGID PLAYBACK!):
-Available reference motions: ${[...MIXAMO_LIBRARY.keys()].join(', ')}.
-When asked for stylized movement (e.g. "walk as an old guy", "run happily", "sneak nervously", "argue furiously"):
-DO NOT just play a rigid unmodified reference! Pick "baseReference" from the library AND add creative "styleOffsets" (e.g., hunched torsoPitch, bent knees, different arm carry, lower hipY), "speedMultiplier", and "oscillations" (e.g. head tremor, limp, shoulder bounce)!
+### PHYSICAL REALISM & CREATIVE IMPROVISATION RULES:
+1. You CANNOT float or sit on empty air! If the user says "sit" / "sit down" / "اجلس" (without saying "on floor"):
+   IMPROVISE by setting "action": "goto_sit_cube" so the bot walks to the Blue Cube and physically sits on top of it! (Or if user says "sit on floor", use Pose "sit on floor" with hipY: -0.84).
+2. Center of Mass balance is enforced by real physics! Extreme leans without support will make you fall.
+3. Mixamo Reference Library (use as creative inspiration + combine with styleOffsets!): ${[...MIXAMO_LIBRARY.keys()].join(', ')}.
+   If asked e.g. "walk as an old guy" or "limp like a pirate", choose action="creative_motion" with baseReference="walk" + creative styleOffsets + speedMultiplier + oscillations.
+4. When user imports FBX clips or criticizes movements, learn into bot_training.txt via "learnedRule".
 
-### LIVE ARENA SPATIAL MAP (meters):
+### ARENA SPATIAL MAP:
 - Bot pos: (${targetPose.hipX.toFixed(2)}, ${targetPose.hipY.toFixed(2)}, ${targetPose.hipZ.toFixed(2)}), facing yaw: ${targetPose.hipYaw.toFixed(1)} deg, dir: (${facing.x.toFixed(2)}, 0, ${facing.z.toFixed(2)})
 - Orange Ball: (${ballBody.position.x.toFixed(2)}, ${ballBody.position.y.toFixed(2)}, ${ballBody.position.z.toFixed(2)})
-- Blue Cube: (${cubeBody.position.x.toFixed(2)}, ${cubeBody.position.y.toFixed(2)}, ${cubeBody.position.z.toFixed(2)})
-- Held object: ${heldProp ? (heldProp.body === ballBody ? 'ball' : 'cube') : 'none'}
-- Stairs: x=-4.0, climbs from z=0.5 (y=0) up to z=3.5 (y=1.32m)
-- Ladder: x=4.2, z=2.0 (height=2.8m)
-- Agility Fence: x=0, z=-3.4 (height=0.74m)
-- Floor Circles: red(-3.8, -3.8), blue(3.8, -3.8), green(-3.8, 5.4), yellow(3.8, 5.4)
+- Blue Cube (Seat / Prop, height 0.46m): (${cubeBody.position.x.toFixed(2)}, ${cubeBody.position.y.toFixed(2)}, ${cubeBody.position.z.toFixed(2)})
+- Stairs: x=-4.0, climbs z=0.5 (y=0) to z=3.5 (y=1.32m) | Ladder: x=4.2, z=2.0 (2.8m) | Fence: x=0, z=-3.4 (0.74m)
+- Circles: red(-3.8,-3.8), blue(3.8,-3.8), green(-3.8,5.4), yellow(3.8,5.4)
 
-### ANATOMICAL SIGN CONVENTIONS:
-- Forward = +Z facing direction (chest/toes). Backward = behind spine.
-- hipX, hipZ [-9.6..9.6]m | hipY [-1.0..3.5]m | hipPitch [+90 face down, -88 on back] | hipYaw [-180..180] | hipRoll [-120..120]
-- lArmDown, rArmDown [0=horizontal T-pose, 78=down at side, -90=overhead]
-- lArmFwd, rArmFwd [+90=straight FORWARD, -40=behind back] | lElbow, rElbow [0..145] (NEVER use ArmTwist to bend elbows!)
-- torsoPitch [+ forward, - back] | lThighFwd, rThighFwd [+ kick/step forward, - backward] | lKnee, rKnee [0..145]
+### ANATOMICAL SIGNS:
+- Forward = +Z facing. hipY [-1.0..3.5]m, hipPitch [+90 face down, -88 back], hipYaw [-180..180], hipRoll [-120..120]
+- lArmDown, rArmDown [0=horizontal, 72=at side, -90=overhead], lArmFwd, rArmFwd [+90=straight FORWARD], lElbow, rElbow [0..145]
+- lThighFwd, rThighFwd [+90=sitting/kicking FORWARD, -40=backward], lKnee, rKnee [0..145]
 - Fingers: lThumbCurl..lPinkyCurl, rThumbCurl..rPinkyCurl [0=open, 92=fist]
 
 ### OUTPUT STRICT JSON ONLY:
 {
-  "reply": "Short clear reply in user's language (Arabic or English)",
-  "action": "none | creative_motion | goto_point | goto_kick_ball | goto_kick_cube | goto_pickup_ball | goto_pickup_cube | throw_held | drop_held | climb_stairs | climb_ladder | jump_fence | stumble_fall | stumble_recover | ragdoll | stand_up",
+  "reply": "Short clear reply in user's language",
+  "action": "none | creative_motion | goto_point | goto_sit_cube | goto_kick_ball | goto_kick_cube | goto_pickup_ball | goto_pickup_cube | throw_held | drop_held | climb_stairs | climb_ladder | jump_fence | jump_air | stumble_fall | stumble_recover | ragdoll | stand_up",
   "moveTo": { "x": 0, "z": 0 },
-  "creativeMotion": {
-    "baseReference": "walk | run | idle | jump | sneak | climb | arguing | wave | customName",
-    "speedMultiplier": 1.0,
-    "moveDir": 1,
-    "moveInWorld": true,
-    "styleOffsets": { "torsoPitch": 0, "lKnee": 0, ... },
-    "oscillations": [{ "joint": "headYaw", "amp": 5, "freq": 2, "phase": 0 }]
-  },
+  "creativeMotion": { "baseReference": "walk", "speedMultiplier": 1.0, "moveDir": 1, "moveInWorld": true, "styleOffsets": {}, "oscillations": [] },
   "pelvisIndependent": true,
-  "pose": { ...joints to update if static pose... },
-  "learnedRule": "If user criticized, corrected, or taught a new style/pose, write ONE concise line starting with 'Rule: ', 'Style \"name\": ', or 'Pose \"name\": ' to save directly into bot_training.txt, else ''."
+  "pose": { ...joints to update... },
+  "learnedRule": "One concise 'Rule: ...', 'Style \"name\": ...', or 'Pose \"name\": ...' line if taught/criticized, else ''."
 }`;
     }
 
@@ -2181,13 +2032,8 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const contents = customParts ? [{ role: 'user', parts: customParts }] : [...chatHistory.slice(-8), { role: 'user', parts: [{ text: userMessage }] }];
       const generationConfig = { responseMimeType: 'application/json' };
-      const tCfg = getThinkingConfig(modelId);
-      if (tCfg) generationConfig.thinkingConfig = tCfg;
-
-      const res = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: buildSystemPrompt() }] }, contents, generationConfig })
-      });
+      const tCfg = getThinkingConfig(modelId); if (tCfg) generationConfig.thinkingConfig = tCfg;
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: buildSystemPrompt() }] }, contents, generationConfig }) });
       if (!res.ok) throw new Error(`HTTP ${res.status} (${modelId}): ${(await res.text().catch(() => '')).slice(0, 160)}`);
       const data = await res.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
@@ -2204,7 +2050,7 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
         try {
           statusBadge.textContent = `Thinking (${modelId})...`;
           const parsed = await callGeminiModel(modelId, apiKey, userMessage, customParts);
-          statusBadge.textContent = `Ready — ${modelId} + Cloth + Physics`;
+          statusBadge.textContent = `Ready — ${modelId} + Real Balance Physics`;
           return { parsed, modelUsed: modelId };
         } catch (err) { lastErr = err; addLog(`Model ${modelId} failed: ${err.message}`, 'msg-sys'); }
       }
@@ -2213,23 +2059,31 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
 
     function executeActionDirective(actionName, parsed = {}) {
       if (!actionName || actionName === 'none') return false;
-      activeCreativeMotion = null;
+      activeCreativeMotion = null; seatedOnSurface = false;
 
       if (actionName === 'stand_up') {
-        clearRagdoll(); stumbleState.active = false; activeAction = null;
+        clearRagdoll(); stumbleState.active = false; activeAction = null; isAirborne = false; verticalVel = 0;
         easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
         pelvisIndependent = true; updatePelvisBtn(); return true;
       }
       if (actionName === 'ragdoll') { activateRagdoll(); return true; }
       if (actionName === 'stumble_fall') { startLoseBalance(0.75, 0.5, false); return true; }
       if (actionName === 'stumble_recover') { startLoseBalance(0.5, 0.8, true); return true; }
+      if (actionName === 'jump_air') {
+        clearRagdoll(); stumbleState.active = false; activeAction = null; pelvisIndependent = false; updatePelvisBtn();
+        isAirborne = true; verticalVel = 4.6;
+        easeIntoPose({ ...targetPose, lArmDown: -95, rArmDown: -95, lThighFwd: 25, rThighFwd: 25, lKnee: 45, rKnee: 45 }, 0, 0.1, 0.25);
+        return true;
+      }
 
       clearRagdoll(); stumbleState.active = false;
-
+      if (actionName === 'goto_sit_cube') {
+        activeAction = { type: 'goto_sit_cube', targetBody: cubeBody, phase: 'approach', speed: 1.35 };
+        return true;
+      }
       if (actionName === 'creative_motion' && parsed.creativeMotion) {
         const cm = parsed.creativeMotion;
-        pelvisIndependent = false; updatePelvisBtn();
-        activeAction = null;
+        pelvisIndependent = false; updatePelvisBtn(); activeAction = null;
         activeCreativeMotion = {
           baseRefName: (cm.baseReference || 'walk').toLowerCase(),
           speedMult: safeNum(cm.speedMultiplier, 1.0, 0.2, 3.0),
@@ -2239,40 +2093,25 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
           oscillations: Array.isArray(cm.oscillations) ? cm.oscillations : [],
           t: 0
         };
-        // Trigger preparatory ease-in into the creative stance!
         const ref = MIXAMO_LIBRARY.get(activeCreativeMotion.baseRefName) || MIXAMO_LIBRARY.get('walk');
         easeIntoPose(sampleRefCycleFrame(ref, 0, activeCreativeMotion.styleOffsets), 0, 0.28, 0.45);
         return true;
       }
-
       if (actionName === 'goto_point' && parsed.moveTo) {
         activeAction = { type: 'goto_point', x: safeNum(parsed.moveTo.x, 0, -9.5, 9.5), z: safeNum(parsed.moveTo.z, 0, -9.5, 9.5), phase: 'approach', speed: 1.35 };
         return true;
       }
       if (actionName === 'climb_stairs') {
-        activeAction = {
-          type: 'goto_point', x: st.x, z: st.zMin - 0.3, phase: 'approach', speed: 1.35,
-          onArrive: () => { activeAction = { type: 'goto_point', x: st.x, z: st.zMax + 0.5, phase: 'approach', speed: 1.05 }; }
-        };
+        activeAction = { type: 'goto_point', x: st.x, z: st.zMin - 0.3, phase: 'approach', speed: 1.35, onArrive: () => { activeAction = { type: 'goto_point', x: st.x, z: st.zMax + 0.5, phase: 'approach', speed: 1.05 }; } };
         return true;
       }
       if (actionName === 'climb_ladder') {
-        activeAction = {
-          type: 'goto_point', x: lad.x, z: lad.z - 0.45, phase: 'approach', speed: 1.35,
-          onArrive: () => { pelvisIndependent = false; updatePelvisBtn(); targetPose.hipYaw = 0; activeAction = { type: 'climb_ladder', t: 0 }; }
-        };
+        activeAction = { type: 'goto_point', x: lad.x, z: lad.z - 0.45, phase: 'approach', speed: 1.35, onArrive: () => { pelvisIndependent = false; updatePelvisBtn(); targetPose.hipYaw = 0; activeAction = { type: 'climb_ladder', t: 0 }; } };
         return true;
       }
       if (actionName === 'jump_fence') {
         const approachZ = targetPose.hipZ > fnc.z ? fnc.z + 1.0 : fnc.z - 1.0;
-        activeAction = {
-          type: 'goto_point', x: fnc.x, z: approachZ, phase: 'approach', speed: 1.5,
-          onArrive: () => {
-            targetPose.hipYaw = targetPose.hipZ > fnc.z ? 180 : 0;
-            pelvisIndependent = false; updatePelvisBtn();
-            activeAction = { type: 'jump_fence', t: 0 };
-          }
-        };
+        activeAction = { type: 'goto_point', x: fnc.x, z: approachZ, phase: 'approach', speed: 1.5, onArrive: () => { targetPose.hipYaw = targetPose.hipZ > fnc.z ? 180 : 0; pelvisIndependent = false; updatePelvisBtn(); activeAction = { type: 'jump_fence', t: 0 }; } };
         return true;
       }
       if (actionName === 'goto_kick_ball') { activeAction = { type: 'goto_kick', targetBody: ballBody, phase: 'approach' }; return true; }
@@ -2281,12 +2120,9 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
       if (actionName === 'goto_pickup_cube') { activeAction = { type: 'goto_pickup', targetBody: cubeBody, phase: 'approach' }; return true; }
       if (actionName === 'drop_held') { releaseHeldProp(); applyHandPreset('open', targetPose); return true; }
       if (actionName === 'throw_held' && heldProp) {
-        const b = heldProp.body;
-        releaseHeldProp();
-        const f = getFacingVector(targetPose.hipYaw);
-        b.applyImpulse(new CANNON.Vec3(f.x * 8.5, 5.0, f.z * 8.5));
-        applyHandPreset('open', targetPose);
-        easeIntoPose({ ...targetPose, rArmFwd: 105, rElbow: 15 }, 0, 0.12, 0.25);
+        const b = heldProp.body; releaseHeldProp();
+        const f = getFacingVector(targetPose.hipYaw); b.applyImpulse(new CANNON.Vec3(f.x * 8.5, 5.0, f.z * 8.5));
+        applyHandPreset('open', targetPose); easeIntoPose({ ...targetPose, rArmFwd: 105, rElbow: 15 }, 0, 0.12, 0.25);
         return true;
       }
       return false;
@@ -2294,28 +2130,28 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
 
     function runLocalFallback(text) {
       const lower = text.toLowerCase();
+      if (/^(sit|sit down|اجلس)$/i.test(lower)) {
+        executeActionDirective('goto_sit_cube');
+        addLog('Improvising: Walking to sit on the Blue Cube (cannot sit on empty air!).', 'msg-bot');
+        return;
+      }
       for (const [sName, style] of learnedStyles.entries()) {
-        if (lower.includes(sName)) {
-          executeActionDirective('creative_motion', { creativeMotion: { baseReference: style.baseRefName, speedMultiplier: style.speedMult, styleOffsets: style.styleOffsets } });
-          addLog(`Applied learned style "${sName}" from bot_training.txt!`, 'msg-bot'); return;
-        }
+        if (lower.includes(sName)) { executeActionDirective('creative_motion', { creativeMotion: { baseReference: style.baseRefName, speedMultiplier: style.speedMult, styleOffsets: style.styleOffsets } }); return; }
       }
       if (learnedMotions.has(lower)) {
-        const m = learnedMotions.get(lower);
-        MIXAMO_LIBRARY.set(lower, { duration: m.duration, loop: m.loop, strideMeters: 0, frames: m.frames });
-        executeActionDirective('creative_motion', { creativeMotion: { baseReference: lower, moveInWorld: false } });
-        addLog(`Playing trained motion "${lower}" from bot_training.txt.`, 'msg-bot'); return;
+        const m = learnedMotions.get(lower); MIXAMO_LIBRARY.set(lower, { duration: m.duration, loop: m.loop, strideMeters: 0, frames: m.frames });
+        executeActionDirective('creative_motion', { creativeMotion: { baseReference: lower, moveInWorld: false } }); return;
       }
       if (learnedPoses.has(lower)) {
         clearRagdoll(); stumbleState.active = false; activeAction = null; activeCreativeMotion = null;
-        easeIntoPose(learnedPoses.get(lower)); addLog(`Eased into pose "${lower}".`, 'msg-bot'); return;
+        seatedOnSurface = lower.includes('floor');
+        easeIntoPose(learnedPoses.get(lower)); return;
       }
-      for (const [cName, cInfo] of Object.entries(ARENA_TOOLS.circles)) {
-        if (lower.includes(cName)) { executeActionDirective('goto_point', { moveTo: { x: cInfo.x, z: cInfo.z } }); return; }
-      }
-      if (/stair|درج|سلم/.test(lower)) return executeActionDirective(/ladder/.test(lower) ? 'climb_ladder' : 'climb_stairs');
-      if (/ladder/.test(lower)) return executeActionDirective('climb_ladder');
-      if (/fence|hurdle|سياج/.test(lower)) return executeActionDirective('jump_fence');
+      for (const [cName, cInfo] of Object.entries(ARENA_TOOLS.circles)) if (lower.includes(cName)) { executeActionDirective('goto_point', { moveTo: { x: cInfo.x, z: cInfo.z } }); return; }
+      if (/stair|درج/.test(lower)) return executeActionDirective('climb_stairs');
+      if (/ladder|سلم/.test(lower)) return executeActionDirective('climb_ladder');
+      if (/fence|سياج/.test(lower)) return executeActionDirective('jump_fence');
+      if (/jump|اقفز/.test(lower)) return executeActionDirective('jump_air');
       if (/توازن|lose balance|stumble/.test(lower)) return executeActionDirective('stumble_fall');
       if (/ragdoll/.test(lower)) return executeActionDirective('ragdoll');
       if (/stand|قف/.test(lower)) return executeActionDirective('stand_up');
@@ -2339,6 +2175,7 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
         if (!didAction) {
           clearRagdoll(); stumbleState.active = false; activeAction = null; activeCreativeMotion = null;
           const merged = sanitizePose({ ...(parsed.pose || {}), oscillations: parsed.oscillations || [] }, targetPose);
+          seatedOnSurface = merged.hipY < -0.5;
           easeIntoPose(merged);
         }
 
@@ -2403,15 +2240,12 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
         trainingEditor.value = text; parseTrainingText(text);
         if (ignoreLocal) localStorage.removeItem(STORAGE_KEY);
       } catch {
-        const fallback = `Pose "relax": lArmDown 78, rArmDown 78, lElbow 14, rElbow 14.`;
+        const fallback = `Pose "relax": lArmDown 72, rArmDown 72, lElbow 14, rElbow 14.`;
         trainingEditor.value = fallback; parseTrainingText(fallback);
       }
     }
 
-    document.getElementById('applyTxtBtn').onclick = () => {
-      localStorage.setItem(STORAGE_KEY, trainingEditor.value); parseTrainingText(trainingEditor.value);
-      addLog('Applied edits to bot_training.txt.', 'msg-bot');
-    };
+    document.getElementById('applyTxtBtn').onclick = () => { localStorage.setItem(STORAGE_KEY, trainingEditor.value); parseTrainingText(trainingEditor.value); addLog('Applied edits to bot_training.txt.', 'msg-bot'); };
     document.getElementById('reloadRepoBtn').onclick = () => loadTrainingFromRepo(true);
     document.getElementById('downloadTxtBtn').onclick = () => {
       const blob = new Blob([trainingEditor.value], { type: 'text/plain;charset=utf-8' });
@@ -2457,17 +2291,14 @@ DO NOT just play a rigid unmodified reference! Pick "baseReference" from the lib
 
     loadTrainingFromRepo(false);
     function loadDefaultXbot(urlIdx = 0) {
-      if (urlIdx >= XBOT_URLS.length) {
-        statusBadge.textContent = 'Default CDN unreachable — click "Load Model (.glb/.fbx)"';
-        return;
-      }
+      if (urlIdx >= XBOT_URLS.length) { statusBadge.textContent = 'Default CDN unreachable — click "Load Model (.glb/.fbx)"'; return; }
       statusBadge.textContent = 'Loading Xbot.glb...';
       new GLTFLoader().load(
         XBOT_URLS[urlIdx],
         (gltf) => {
           initSkeleton(gltf.scene);
           if (learnedPoses.has('relax')) Object.assign(targetPose, sanitizePose(learnedPoses.get('relax')));
-          statusBadge.textContent = 'Ready — Arena, Cloth Cape, Mixamo Inspiration & 10-Joint IK Active';
+          statusBadge.textContent = 'Ready — Corrected Bones + CoM Balance + Seat Physics Active';
         },
         undefined,
         () => loadDefaultXbot(urlIdx + 1)

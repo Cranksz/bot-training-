@@ -1,16 +1,21 @@
 
+
+
+
+```text
 # Xbot Natural Language Training Knowledge Base & Guide
-# Add, edit, or remove any Rules, Styles, Poses, or Motions freely.
+# Add, edit, or remove any lines freely.
 
-Rule: Never twist the upper arm when bending an elbow; lowering moves the arm toward the hip and bending folds the forearm forward.
-Rule: Always transition into poses with realistic ease-in and subtle preparatory head/torso adjustment—never snap abruptly.
-Rule: When asked to improvise a character style (like old guy, tired, stealthy, injured), use the Mixamo base reference as inspiration and layer posture offsets and rhythm changes instead of playing a robotic loop.
+Rule: Never sit on empty air or float; when asked to sit without specifying the floor, walk to the blue cube and sit on top of it.
+Rule: Respect real center-of-mass balance; leaning too far past the feet causes stumbling and falling.
+Rule: Never twist the upper arm when bending elbows; keep arms clear of the torso during walking and running.
+Rule: When transitioning into a new movement, ease in with preparatory head and torso adjustments and avoid sliding feet.
 
-Style "old guy": baseReference walk, speedMultiplier 0.55, torsoPitch 28, headPitch 14, lKnee 24, rKnee 24, lArmFwd -8, rArmFwd 15, rElbow 55, hipY -0.05, lArmDown 74, rArmDown 74.
-Style "tired": baseReference walk, speedMultiplier 0.65, torsoPitch 16, headPitch 20, lArmDown 85, rArmDown 85, lElbow 10, rElbow 10.
-Style "angry": baseReference arguing, speedMultiplier 1.2, torsoPitch 12, headPitch -6, lElbow 95, rElbow 95, lThumbCurl 80, lIndexCurl 92, lMiddleCurl 92, lRingCurl 92, lPinkyCurl 92, rThumbCurl 80, rIndexCurl 92, rMiddleCurl 92, rRingCurl 92, rPinkyCurl 92.
+Style "old guy": baseReference walk, speedMultiplier 0.52, torsoPitch 28, headPitch 10, lArmDown 72, rArmDown 68, lElbow 48, rElbow 55, lKnee 22, rKnee 22, hipY -0.06.
+Style "tired walk": baseReference walk, speedMultiplier 0.65, torsoPitch 14, headPitch 18, lArmDown 76, rArmDown 76, lElbow 10, rElbow 10.
+Style "angry run": baseReference run, speedMultiplier 1.15, torsoPitch 22, lThumbCurl 80, lIndexCurl 92, lMiddleCurl 92, lRingCurl 92, lPinkyCurl 92, rThumbCurl 80, rIndexCurl 92, rMiddleCurl 92, rRingCurl 92, rPinkyCurl 92.
 
-Pose "relax": lArmDown 78, rArmDown 78, lElbow 14, rElbow 14, hipY 0, hipPitch 0, lThumbCurl 10, lIndexCurl 10, lMiddleCurl 10, lRingCurl 10, lPinkyCurl 10, rThumbCurl 10, rIndexCurl 10, rMiddleCurl 10, rRingCurl 10, rPinkyCurl 10.
-Pose "t-pose": lArmDown 0, rArmDown 0, lElbow 0, rElbow 0, hipY 0, hipPitch 0.
-Pose "lay on back": hipY -0.86, hipPitch -88, lArmDown 60, rArmDown 60, lElbow 25, rElbow 25.
-
+Pose "relax": hipY 0, hipPitch 0, lArmDown 72, rArmDown 72, lElbow 14, rElbow 14, lThighFwd 0, rThighFwd 0, lKnee 0, rKnee 0.
+Pose "t-pose": hipY 0, lArmDown 0, rArmDown 0, lElbow 0, rElbow 0.
+Pose "sit on floor": hipY -0.84, hipPitch -12, lThighFwd 86, rThighFwd 86, lKnee 18, rKnee 18, torsoPitch 10, lArmDown 66, rArmDown 66, lElbow 35, rElbow 35.
+```
