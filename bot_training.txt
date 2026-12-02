@@ -1,134 +1,17 @@
-# Xbot Natural Language & Motion Training Knowledge Base  (v2)
-# Add, edit, or remove any lines freely.
-# Poses are reference TARGETS and examples for the learner (match them, then learn the transitions and balance).
-# They are not clips to play back.
-# New vocabulary added in v2 (all optional): "spread X thigh out N", "turn head left/right N", "tilt head left/right N", "look up/down N", negative "lower arm" = raise above shoulder.
+`
+```text
+# Xbot Natural Language Training Knowledge Base & Guide
+# Add, edit, or remove any Rules, Styles, Poses, or Motions freely.
 
-## CONVENTIONS
-Rule: Angles are in degrees. hipY is in meters (0 = standing, negative = lower). Left and right are the character's own left and right.
-Rule: Lower arm: 0 = out to the side (T-pose), 90 = hanging along the body, negative = raised above shoulder height (-90 = straight up at the side, -170 = overhead).
-Rule: Arm "forward N" swings the whole arm toward the chest direction; negative forward swings it behind the back.
-Rule: Elbow: 0 = straight, 150 = fully folded. Knee: 0 = straight, 140 = fully folded. Neither ever bends backward.
-Rule: Thigh forward: 0 = standing straight, 90 = thigh level with the floor, negative = leg behind the body (max about -30).
-Rule: Torso lean: positive = forward, negative = backward. hipPitch positive = face down, negative = face up. hipRoll = tilt sideways. hipYaw = turn the pelvis left/right.
-Rule: Never twist the upper arm when asked to bend or lower the shoulder or elbow; lowering moves the arm down toward the hip, and bending the elbow folds the forearm forward.
-Rule: Forward always means the direction the character's toes and chest face; backward is behind the back.
-Rule: When rotating or swaying hips while standing, keep feet planted cleanly unless jumping, kicking, or laying down.
-Rule: Mirroring: the same numbers on the opposite side give the mirrored pose. "both" means apply to left and right equally.
-Rule: Unspecified joints stay at the relax values. Do not invent extra movement the command did not ask for.
-Rule: Size words: "slightly/a little" = 10-20 degrees, "bend/lower/lift" with no number = 45, "a lot/deeply" = 70-100, "fully/all the way" = the joint's maximum.
-Rule: Whenever hipY goes negative, bend knees and thighs to match so the feet stay on the floor (about 0.2 m of drop per 35 degrees of knee bend).
-Rule: To be balanced while standing on one leg, shift hipRoll a few degrees toward the planted leg and spread the arms a little.
-Rule: Arms must not pass through the body: a lowered arm stays at least 8 degrees away from the torso unless the elbow is bent and forward.
-Rule: Move in smooth arcs; transitions between poses take 0.2-0.6 seconds, fast hits (punch, kick) 0.1-0.2 seconds.
-Rule: When a fall, wobble or foot slide appears, widen the stance, lower hipY slightly, and reduce the lean before anything else.
+Rule: Never twist the upper arm when bending an elbow; lowering moves the arm toward the hip and bending folds the forearm forward.
+Rule: Always transition into poses with realistic ease-in and subtle preparatory head/torso adjustment—never snap abruptly.
+Rule: When asked to improvise a character style (like old guy, tired, stealthy, injured), use the Mixamo base reference as inspiration and layer posture offsets and rhythm changes instead of playing a robotic loop.
 
-## BASIC POSES
-Pose "relax": Lower left arm 78 degrees, lower right arm 78 degrees, bend left elbow 14 degrees, bend right elbow 14 degrees, hipY 0, hipPitch 0, open hands.
-Pose "t-pose": Lower left arm 0 degrees, lower right arm 0 degrees, straighten left elbow 0 degrees, straighten right elbow 0 degrees, open hands.
-Pose "attention": Lower left arm 86 degrees, lower right arm 86 degrees, straighten left elbow 0 degrees, straighten right elbow 0 degrees, lean torso back -3 degrees, fists.
-Pose "at ease": Lower left arm 72 degrees and forward -20 degrees, lower right arm 72 degrees and forward -20 degrees, bend left elbow 60 degrees, bend right elbow 60 degrees, open hands.
-Pose "hands up": Lower left arm -170 degrees, lower right arm -170 degrees, straighten left elbow 0 degrees, straighten right elbow 0 degrees, open hands.
-Pose "victory": Lower left arm -150 degrees, lower right arm -150 degrees, bend left elbow 10 degrees, bend right elbow 10 degrees, lean torso back -6 degrees, fists.
-Pose "hands on hips": Lower left arm 55 degrees, lower right arm 55 degrees, bend left elbow 110 degrees, bend right elbow 110 degrees, open hands.
-Pose "superhero": Lower left arm 55 degrees, lower right arm 55 degrees, bend left elbow 110 degrees, bend right elbow 110 degrees, lean torso back -8 degrees, spread left thigh out 8 degrees, spread right thigh out 8 degrees, fists.
-Pose "hands behind head": Lower left arm 10 degrees and forward -20 degrees, lower right arm 10 degrees and forward -20 degrees, bend left elbow 130 degrees, bend right elbow 130 degrees, open hands.
-Pose "arms crossed": Lower left arm 60 degrees and forward 45 degrees, lower right arm 60 degrees and forward 45 degrees, bend left elbow 125 degrees, bend right elbow 125 degrees, lean torso back -3 degrees, fists.
-Pose "point forward": Lower right arm 5 degrees and forward 90 degrees, straighten right elbow 0 degrees, lower left arm 78 degrees, bend left elbow 14 degrees.
-Pose "point up": Lower right arm -170 degrees, straighten right elbow 0 degrees, lower left arm 78 degrees, bend left elbow 14 degrees.
-Pose "salute": Lower right arm 20 degrees, bend right elbow 130 degrees, lower left arm 86 degrees, straighten left elbow 0 degrees, lean torso back -3 degrees, open hands.
-Pose "thinking": Lower right arm 60 degrees and forward 40 degrees, bend right elbow 140 degrees, lower left arm 70 degrees and forward 20 degrees, bend left elbow 90 degrees, tilt head right 10 degrees, look down 8 degrees.
-Pose "flex": Lower left arm 20 degrees and forward 30 degrees, lower right arm 20 degrees and forward 30 degrees, bend left elbow 140 degrees, bend right elbow 140 degrees, lean torso back -5 degrees, fists.
-Pose "hug": Lower left arm 20 degrees and forward 60 degrees, lower right arm 20 degrees and forward 60 degrees, bend left elbow 40 degrees, bend right elbow 40 degrees, lean torso forward 6 degrees, open hands.
-Pose "carry box": Lower left arm 45 degrees and forward 55 degrees, lower right arm 45 degrees and forward 55 degrees, bend left elbow 80 degrees, bend right elbow 80 degrees, lean torso back -6 degrees, open hands.
-Pose "bow": Lean torso forward 40 degrees, lower left arm 82 degrees, lower right arm 82 degrees, straighten left elbow 0 degrees, straighten right elbow 0 degrees, look down 15 degrees, open hands.
-Pose "look left": Turn head left 40 degrees, look up 0 degrees.
-Pose "look up": Look up 25 degrees, lean torso back -4 degrees.
-Pose "shy": Lower left arm 70 degrees and forward 30 degrees, lower right arm 70 degrees and forward 30 degrees, bend left elbow 40 degrees, bend right elbow 40 degrees, lean torso forward 8 degrees, tilt head left 10 degrees, look down 15 degrees.
+Style "old guy": baseReference walk, speedMultiplier 0.55, torsoPitch 28, headPitch 14, lKnee 24, rKnee 24, lArmFwd -8, rArmFwd 15, rElbow 55, hipY -0.05, lArmDown 74, rArmDown 74.
+Style "tired": baseReference walk, speedMultiplier 0.65, torsoPitch 16, headPitch 20, lArmDown 85, rArmDown 85, lElbow 10, rElbow 10.
+Style "angry": baseReference arguing, speedMultiplier 1.2, torsoPitch 12, headPitch -6, lElbow 95, rElbow 95, lThumbCurl 80, lIndexCurl 92, lMiddleCurl 92, lRingCurl 92, lPinkyCurl 92, rThumbCurl 80, rIndexCurl 92, rMiddleCurl 92, rRingCurl 92, rPinkyCurl 92.
 
-## HIP, LEG AND FLOOR POSES
-Pose "hip sway": hipRoll 16, hipYaw 18, lower left arm 75 degrees, bend left elbow 35 degrees, lower right arm 75 degrees, bend right elbow 35 degrees.
-Pose "hip sway other side": hipRoll -16, hipYaw -18, lower left arm 75 degrees, bend left elbow 35 degrees, lower right arm 75 degrees, bend right elbow 35 degrees.
-Pose "high kick": Lower left arm 50 degrees and forward 45 degrees, bend left elbow 95 degrees, lower right arm 50 degrees, bend right elbow 95 degrees, lift left thigh forward 100 degrees, bend left knee 10 degrees, lean torso back -16 degrees, fists.
-Pose "front kick": Lift right thigh forward 85 degrees, bend right knee 12 degrees, lean torso back -10 degrees, lower left arm 50 degrees and forward 35 degrees, bend left elbow 100 degrees, lower right arm 55 degrees and forward 35 degrees, bend right elbow 100 degrees, fists.
-Pose "side kick": Spread right thigh out 80 degrees, lift right thigh forward 10 degrees, bend right knee 10 degrees, hipRoll -12, lower left arm 20 degrees, lower right arm 40 degrees, bend left elbow 30 degrees, bend right elbow 60 degrees, fists.
-Pose "back kick": Lift right thigh forward -35 degrees, bend right knee 10 degrees, lean torso forward 28 degrees, lower left arm 30 degrees and forward 50 degrees, lower right arm 60 degrees and forward -20 degrees, straighten left elbow 0 degrees, bend right elbow 30 degrees.
-Pose "squat": Lower both arms 60 degrees and forward 45 degrees, bend both elbows 55 degrees, lift both thighs forward 60 degrees, bend both knees 78 degrees, lean torso forward 18 degrees, hipY -0.34.
-Pose "deep squat": Lower both arms 50 degrees and forward 70 degrees, bend both elbows 30 degrees, lift both thighs forward 100 degrees, bend both knees 125 degrees, lean torso forward 28 degrees, hipY -0.55.
-Pose "crouch": Lower both arms 70 degrees and forward 20 degrees, bend both elbows 40 degrees, lift both thighs forward 45 degrees, bend both knees 70 degrees, lean torso forward 25 degrees, hipY -0.25.
-Pose "lunge": Lift left thigh forward 70 degrees, bend left knee 80 degrees, lift right thigh forward -30 degrees, bend right knee 5 degrees, lean torso forward 5 degrees, hipY -0.3, lower left arm 70 degrees, lower right arm 70 degrees, bend left elbow 20 degrees, bend right elbow 20 degrees.
-Pose "horse stance": Spread left thigh out 35 degrees, spread right thigh out 35 degrees, bend both knees 70 degrees, hipY -0.3, lower both arms 55 degrees and forward 35 degrees, bend both elbows 120 degrees, fists.
-Pose "boxer guard": Lower both arms 55 degrees and forward 35 degrees, bend both elbows 120 degrees, lean torso forward 8 degrees, hipYaw 20, lift left thigh forward 10 degrees, lift right thigh forward -10 degrees, bend both knees 15 degrees, hipY -0.05, fists.
-Pose "tree": Spread right thigh out 60 degrees, lift right thigh forward 20 degrees, bend right knee 125 degrees, hipRoll 4, lower left arm -170 degrees, lower right arm -170 degrees, bend left elbow 10 degrees, bend right elbow 10 degrees, open hands.
-Pose "sit chair": Lift both thighs forward 90 degrees, bend both knees 90 degrees, hipY -0.45, lower both arms 75 degrees and forward 25 degrees, bend both elbows 60 degrees, open hands.
-Pose "sit floor": Lift both thighs forward 90 degrees, bend both knees 10 degrees, hipY -0.8, lean torso back -8 degrees, lower both arms 60 degrees and forward -20 degrees, bend both elbows 10 degrees, open hands.
-Pose "kneel": Lift left thigh forward 85 degrees, bend left knee 90 degrees, lift right thigh forward 0 degrees, bend right knee 130 degrees, hipY -0.5, lower both arms 75 degrees, bend both elbows 40 degrees, open hands.
-Pose "lay on back": hipY -0.86, hipPitch -88, lower left arm 60 degrees, lower right arm 60 degrees, bend left elbow 25 degrees, bend right elbow 25 degrees, open hands.
-Pose "lay on stomach": hipY -0.86, hipPitch 88, lower left arm 30 degrees and forward -30 degrees, lower right arm 30 degrees and forward -30 degrees, bend left elbow 20 degrees, bend right elbow 20 degrees, open hands.
-Pose "lay on side": hipY -0.86, hipRoll 88, lower left arm 60 degrees, lower right arm 60 degrees, bend left elbow 60 degrees, bend right elbow 60 degrees, open hands.
-
-## MOVING POSES (keyframes of walking, running, jumping and dancing)
-Pose "walk step left": Lift left thigh forward 25 degrees, bend left knee 5 degrees, lift right thigh forward -20 degrees, bend right knee 20 degrees, lower right arm 78 degrees and forward 25 degrees, lower left arm 78 degrees and forward -20 degrees, bend both elbows 20 degrees, hipYaw 6.
-Pose "walk step right": Lift right thigh forward 25 degrees, bend right knee 5 degrees, lift left thigh forward -20 degrees, bend left knee 20 degrees, lower left arm 78 degrees and forward 25 degrees, lower right arm 78 degrees and forward -20 degrees, bend both elbows 20 degrees, hipYaw -6.
-Pose "run stride left": Lift left thigh forward 70 degrees, bend left knee 100 degrees, lift right thigh forward -35 degrees, bend right knee 20 degrees, lean torso forward 12 degrees, lower right arm 60 degrees and forward 40 degrees, lower left arm 60 degrees and forward -35 degrees, bend both elbows 90 degrees, fists.
-Pose "run stride right": Lift right thigh forward 70 degrees, bend right knee 100 degrees, lift left thigh forward -35 degrees, bend left knee 20 degrees, lean torso forward 12 degrees, lower left arm 60 degrees and forward 40 degrees, lower right arm 60 degrees and forward -35 degrees, bend both elbows 90 degrees, fists.
-Pose "jump load": Lift both thighs forward 55 degrees, bend both knees 75 degrees, lean torso forward 20 degrees, hipY -0.28, lower both arms 80 degrees and forward -40 degrees, straighten both elbows 0 degrees, open hands.
-Pose "jump peak": hipY 0.3, lift both thighs forward 80 degrees, bend both knees 100 degrees, lower both arms -140 degrees, bend both elbows 15 degrees, lean torso forward 5 degrees, open hands.
-Pose "landing": Lift both thighs forward 60 degrees, bend both knees 85 degrees, hipY -0.3, lean torso forward 18 degrees, lower both arms 55 degrees and forward 45 degrees, bend both elbows 40 degrees, open hands.
-Pose "star": Lower both arms -160 degrees, straighten both elbows 0 degrees, spread left thigh out 25 degrees, spread right thigh out 25 degrees, open hands.
-Pose "wave A": Lower right arm 25 degrees and forward 10 degrees, bend right elbow 70 degrees, lower left arm 78 degrees, bend left elbow 14 degrees, open hands.
-Pose "wave B": Lower right arm 25 degrees and forward 10 degrees, bend right elbow 115 degrees, lower left arm 78 degrees, bend left elbow 14 degrees, open hands.
-Pose "clap open": Lower both arms 25 degrees and forward 35 degrees, bend both elbows 70 degrees, open hands.
-Pose "clap closed": Lower both arms 45 degrees and forward 55 degrees, bend both elbows 85 degrees, open hands.
-Pose "punch right": Lower right arm 5 degrees and forward 88 degrees, straighten right elbow 0 degrees, hipYaw -25, lower left arm 55 degrees and forward 35 degrees, bend left elbow 120 degrees, lean torso forward 10 degrees, fists.
-Pose "disco point left": Lower right arm 80 degrees, bend right elbow 30 degrees, lower left arm -145 degrees, straighten left elbow 0 degrees, hipRoll 12, spread left thigh out 8 degrees, open hands.
-Pose "disco point right": Lower left arm 80 degrees, bend left elbow 30 degrees, lower right arm -145 degrees, straighten right elbow 0 degrees, hipRoll -12, spread right thigh out 8 degrees, open hands.
-
-## MOTIONS (examples of how a command breaks into keyframes; the learner must still work out balance and timing)
-Motion "wave hello" (loop 4): "relax" 0.3s, "wave A" 0.25s, "wave B" 0.25s, "wave A" 0.25s, "wave B" 0.25s, "relax" 0.4s.
-Motion "walk" (loop): "walk step left" 0.4s, "walk step right" 0.4s.
-Motion "run" (loop): "run stride left" 0.25s, "run stride right" 0.25s.
-Motion "jump" (once): "relax" 0.2s, "jump load" 0.3s, "jump peak" 0.35s, "landing" 0.25s, "relax" 0.4s.
-Motion "jumping jacks" (loop): "attention" 0.3s, "star" 0.3s.
-Motion "bow" (once): "relax" 0.3s, "bow" 0.8s, "relax" 0.5s.
-Motion "clap" (loop 6): "clap open" 0.2s, "clap closed" 0.15s.
-Motion "punch" (once): "boxer guard" 0.3s, "punch right" 0.12s, "boxer guard" 0.3s.
-Motion "front kick" (once): "boxer guard" 0.3s, "front kick" 0.18s, "boxer guard" 0.35s.
-Motion "hip dance" (loop): "hip sway" 0.5s, "hip sway other side" 0.5s.
-Motion "disco" (loop): "disco point left" 0.4s, "disco point right" 0.4s.
-Motion "squat" (once): "relax" 0.3s, "squat" 0.7s, "relax" 0.6s.
-Motion "sit down" (once): "relax" 0.3s, "crouch" 0.4s, "sit chair" 0.6s.
-Motion "lie down" (once): "relax" 0.3s, "crouch" 0.5s, "sit floor" 0.6s, "lay on back" 0.9s.
-Motion "stand up from floor" (once): "lay on back" 0.4s, "sit floor" 0.7s, "crouch" 0.6s, "relax" 0.6s.
-Motion "stretch" (once): "relax" 0.3s, "hands up" 1.0s, "bow" 1.2s, "relax" 0.6s.
-Motion "celebrate" (loop 3): "victory" 0.35s, "jump peak" 0.35s, "landing" 0.3s.
-
-## PHRASES (natural language to numbers)
-Phrase "raise your right hand": Lower right arm -150 degrees, straighten right elbow 0 degrees.
-Phrase "raise both arms": Lower both arms -150 degrees.
-Phrase "lower your arms": Lower both arms 78 degrees.
-Phrase "arms out": Lower both arms 0 degrees.
-Phrase "stand tall": hipY 0, lean torso back -3 degrees, lower both arms 82 degrees, straighten both elbows 0 degrees.
-Phrase "bend your knees": Lift both thighs forward 25 degrees, bend both knees 45 degrees, hipY -0.15.
-Phrase "touch your toes": Lean torso forward 85 degrees, lower both arms 90 degrees and forward 70 degrees, straighten both elbows 0 degrees.
-Phrase "stretch up": Lower both arms -170 degrees, lean torso back -8 degrees, look up 15 degrees.
-Phrase "turn around": hipYaw 90 repeated until facing the opposite direction, feet stay planted by stepping 25 degrees at a time.
-Phrase "look around": Turn head left 40 degrees, then turn head right 40 degrees, slowly.
-Phrase "shake hands": Lower right arm 40 degrees and forward 65 degrees, bend right elbow 40 degrees, open hands, then bend right elbow 25 and 55 degrees repeatedly while the hand stays near the other person's hand.
-Phrase "wave goodbye": Same as "wave hello" but slower and with the torso leaned back -4 degrees.
-Phrase "dance": Alternate "hip sway", "hip sway other side", "disco point left" and "disco point right", keep feet planted.
-Phrase "do a backflip": Crouch to "jump load", push up hard with hipY rising, rotate hipPitch from 0 to -360 while thighs forward 90 and knees 110 (tuck), open the tuck before landing, finish in "landing".
-Phrase "do a push-up": Not possible yet without hand contact. Do "lay on stomach" then push the torso up if hands can touch the floor.
-
-## MISTAKES AND FIXES (the critique tape; add your own)
-Mistake: Elbow bent backward. Fix: elbow angle only 0 to 150, the forearm folds forward.
-Mistake: Arm twisted when lowering it. Fix: lower by swinging the upper arm down toward the hip, never rotate it around its own length.
-Mistake: Feet slide or spin when swaying hips. Fix: hold both feet planted, turn only hipRoll and hipYaw, keep hipYaw under 25.
-Mistake: Body falls backward after a kick. Fix: kicked leg height 85 or less, lean torso back no more than -12, arms forward 35 for balance.
-Mistake: Body shakes or jitters while standing. Fix: stop adding small random motions, hold the relax pose, and only change joints the command names.
-Mistake: Knees bend sideways. Fix: knees only fold front-to-back; use "spread thigh out" for sideways leg movement.
-Mistake: Torso folds through the legs when squatting. Fix: lean torso forward 30 or less and keep knees bent 120 or less.
-Mistake: Arms pass through the body when crossing. Fix: use forward 45 or more with elbows bent 120 or more.
-Mistake: Landing from a jump collapses. Fix: land with knees bent 85, hipY -0.3, arms forward 45, then stand up slowly over 0.4 seconds.
-Mistake: Motion looks robotic. Fix: lead with the hips, follow with the shoulders, then elbows, then hands, each about 0.05 seconds apart.
-Mistake: Character drifts across the floor during a standing action. Fix: keep the center of mass over the feet and the stance wide enough, drift under 0.1 m.
+Pose "relax": lArmDown 78, rArmDown 78, lElbow 14, rElbow 14, hipY 0, hipPitch 0, lThumbCurl 10, lIndexCurl 10, lMiddleCurl 10, lRingCurl 10, lPinkyCurl 10, rThumbCurl 10, rIndexCurl 10, rMiddleCurl 10, rRingCurl 10, rPinkyCurl 10.
+Pose "t-pose": lArmDown 0, rArmDown 0, lElbow 0, rElbow 0, hipY 0, hipPitch 0.
+Pose "lay on back": hipY -0.86, hipPitch -88, lArmDown 60, rArmDown 60, lElbow 25, rElbow 25.
+```
