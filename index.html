@@ -303,7 +303,7 @@
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">
         <input id="ghRepo" type="text" placeholder="owner/repo (auto-detected on github.io)" />
         <input id="ghBranch" type="text" value="main" placeholder="branch" />
-        <input id="ghToken" type="password" placeholder="GitHub Token (only needed for Commit)" />
+        <input id="ghToken" type="password" placeholder="GitHub Token (optional for private repo; required for Commit)" />
         <button id="ghPushBtn" type="button">Commit bot_training.txt to GitHub</button>
       </div>
     </details>
@@ -2265,11 +2265,17 @@
         }
       } catch {}
 
-      // 2) Try GitHub Contents API for owner/repo/assets
-      const repo = ghRepoInput.value.trim(), branch = ghBranchInput.value.trim() || 'main';
-      if (repo && repo.includes('/')) {
+      // 2) Try GitHub Contents API for owner/repo/assets.
+      // A token is optional for public repos, but required for private repos.
+      const repo = ghRepoInput.value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '');
+      const branch = ghBranchInput.value.trim() || 'main';
+      const token = document.getElementById('ghToken').value.trim();
+      if (repo && /^[^/]+\/[^/]+$/.test(repo)) {
         try {
-          const res = await fetch(`https://api.github.com/repos/${repo}/contents/assets?ref=${encodeURIComponent(branch)}`);
+          const headers = { Accept: 'application/vnd.github+json' };
+          if (token) headers.Authorization = `Bearer ${token}`;
+          const apiBase = `https://api.github.com/repos/${repo}`;
+          const res = await fetch(`${apiBase}/contents/assets?ref=${encodeURIComponent(branch)}`, { headers });
           if (res.ok) {
             const items = await res.json();
             if (Array.isArray(items)) {
@@ -2282,12 +2288,33 @@
                   }
                 }
               }
+              if (!items.some(item => item.type === 'file' && /\.(fbx|glb|gltf)$/i.test(item.name))) {
+                addLog(`GitHub: ${repo}/assets exists on '${branch}', but contains no FBX/GLB/GLTF files.`, 'msg-sys');
+              }
+            } else {
+              addLog(`GitHub: ${repo}/assets is not a folder on '${branch}'.`, 'msg-err');
             }
           } else {
             const detail = await res.text().catch(() => '');
-            addLog(`GitHub assets API failed (${res.status}): ${detail.slice(0, 180) || res.statusText}`, 'msg-err');
+            if (res.status === 404) {
+              // Distinguish a missing/private repository from a missing branch/folder.
+              const repoRes = await fetch(apiBase, { headers });
+              if (repoRes.ok) {
+                const branchRes = await fetch(`${apiBase}/branches/${encodeURIComponent(branch)}`, { headers });
+                if (!branchRes.ok) addLog(`GitHub repository found, but branch '${branch}' was not found. Check the branch field.`, 'msg-err');
+                else addLog(`GitHub repository and branch found, but the 'assets' folder was not found at the repository root. Create /assets or correct the folder path.`, 'msg-err');
+              } else {
+                addLog(`GitHub returned 404 for ${repo}. Check owner/repository spelling and access. If it is private, enter a token with repository Contents read access; the scanner now sends that token.`, 'msg-err');
+              }
+            } else {
+              addLog(`GitHub assets API failed (${res.status}): ${detail.slice(0, 180) || res.statusText}`, 'msg-err');
+            }
           }
-        } catch {}
+        } catch (err) {
+          addLog(`GitHub asset scan failed: ${err.message || err}`, 'msg-err');
+        }
+      } else if (repo) {
+        addLog(`Invalid GitHub repository '${repo}'. Enter it as owner/repository.`, 'msg-err');
       }
 
       if (loaded.length > 0) addLog(`Loaded ${loaded.length} GitHub/local assets: ${loaded.join(', ')}`, 'msg-bot');
