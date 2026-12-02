@@ -2861,6 +2861,8 @@ ${trainingEditor.value}
 
     // --- Render & Physics Loop ---
     const clock = new THREE.Clock();
+    let lastRenderError = '';
+    let lastRenderErrorAt = 0;
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.04);
@@ -2872,8 +2874,16 @@ ${trainingEditor.value}
         cubeMesh.position.copy(cubeBody.position); cubeMesh.quaternion.copy(cubeBody.quaternion);
         controls.update();
         renderer.render(scene, camera);
+        lastRenderError = '';
       } catch (err) {
-        addLog('Render loop error: ' + err.message, 'msg-err');
+        const message = err?.stack || err?.message || String(err);
+        const now = performance.now();
+        // Avoid flooding the UI/log and worsening a frame-loop failure.
+        if (message !== lastRenderError || now - lastRenderErrorAt > 5000) {
+          addLog('Render loop error: ' + message, 'msg-err');
+          lastRenderError = message;
+          lastRenderErrorAt = now;
+        }
       }
     }
     animate();
@@ -2921,7 +2931,7 @@ ${trainingEditor.value}
         }
       );
     }
-    loadDefaultXbot(0);    loadDefaultXbot(0);
+    loadDefaultXbot(0);
   </script>
 </body>
 </html>
