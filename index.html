@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xbot Gemini Brain + GitHub FBX Retarget + Smart IK &amp; Real Physics</title>
+  <title>VSplat Gemini Brain + GitHub FBX Retarget + Smart IK &amp; Real Physics</title>
   <style>
     :root {
       --bg: #0c1016;
@@ -171,9 +172,11 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+        "three/": "https://cdn.jsdelivr.net/npm/three@0.186.0/",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js",
+        "@viggle/splat-engine-three": "https://esm.sh/@viggle/splat-engine-three?external=three"
       }
     }
   </script>
@@ -181,8 +184,12 @@
 <body>
   <div id="viewport">
     <div id="topHud">
-      <div id="statusBadge" class="hudPill">Initializing Arena, IK Joints &amp; Physics...</div>
+      <div id="statusBadge" class="hudPill">Initializing Arena, VSplat Engine &amp; Physics...</div>
       <div class="hudPill">
+        <button id="uploadGlbBtn" type="button" class="primary">Load .vsplat</button>
+        <input id="modelFileInput" type="file" accept=".vsplat,.glb,.gltf,.fbx" style="display:none;" />
+        <input id="vsplatUrlInput" type="text" placeholder="or .vsplat URL" style="width:130px;padding:4px 6px;" />
+        <button id="loadVsplatUrlBtn" type="button">Go</button>
         <button id="toggleIkBtn" type="button" class="active">IK Joints (10 + Hand): ON</button>
         <button id="toggleSkelBtn" type="button">Bones</button>
         <button id="pelvisModeBtn" type="button" class="active">Pelvis Independent: ON</button>
@@ -191,8 +198,6 @@
         <button id="getUpBtn" type="button">Get Up</button>
         <button id="standUpBtn" type="button">Reset Pose</button>
         <button id="resetPropsBtn" type="button">Reset Props</button>
-        <button id="uploadGlbBtn" type="button">Load Model</button>
-        <input id="modelFileInput" type="file" accept=".glb,.gltf,.fbx" style="display:none;" />
       </div>
     </div>
 
@@ -203,7 +208,7 @@
       </form>
       <div class="barHint">
         <span id="brainIndicator">Brain: GitHub / Local Animation Assets</span>
-        <span>Drag colored IK spheres directly on body!</span>
+        <span>Drop a .vsplat anywhere or drag colored IK spheres!</span>
       </div>
     </div>
   </div>
@@ -239,10 +244,10 @@
       <summary>GitHub Repository FBX Assets + Retargeter</summary>
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">
         <div class="sub">
-          Enter <code>owner/repo</code> below (auto-detected on GitHub Pages) and click <strong>Scan GitHub Repo</strong>, or load local <code>.fbx/.glb</code> files. Every FBX is retargeted onto the active character and sent to Gemini!
+          Enter <code>owner/repo</code> below (auto-detected on GitHub Pages) and click <strong>Scan GitHub Repo</strong>, or load local <code>.fbx/.glb</code> files. Every FBX is retargeted onto your VSplat character!
         </div>
         <div class="row" style="flex-wrap:nowrap;">
-          <input id="ghRepo" type="text" placeholder="owner/repo (e.g. user/my-xbot)" />
+          <input id="ghRepo" type="text" placeholder="owner/repo (e.g. user/my-vsplat)" />
           <input id="ghBranch" type="text" value="main" placeholder="branch" style="width: 82px;" />
         </div>
         <div class="row">
@@ -261,7 +266,7 @@
     </details>
 
     <details open>
-      <summary>Real Physics &amp; Finger Controls</summary>
+      <summary>Real Physics, Fingers &amp; VSplat Facial Talk</summary>
       <div class="row" style="margin-top:7px;">
         <button type="button" id="btnHitBot" class="warn">Hit / Shove Bot</button>
         <button type="button" id="btnThrowAtBot" class="warn">Throw Ball at Bot</button>
@@ -270,6 +275,16 @@
         <button type="button" data-hand="fist">Fists</button>
         <button type="button" data-hand="point">Point</button>
         <button type="button" data-hand="peace">Peace</button>
+      </div>
+      <div class="row" style="margin-top:4px;">
+        <input id="talkText" type="text" value="Hi there! Look how naturally my lips move when I talk to you." placeholder="Sentence for VSplat Test Talk..." />
+      </div>
+      <div class="row">
+        <button type="button" id="talkBtn" disabled>Test Talk</button>
+        <label class="sub" style="display:flex;gap:5px;align-items:center;cursor:pointer;">
+          <input id="talkVoice" type="checkbox" checked /> With voice
+        </label>
+        <span class="sub" id="faceStatus">Load a .vsplat to detect facial bones.</span>
       </div>
     </details>
 
@@ -309,18 +324,31 @@
   </aside>
 
   <script type="module">
+    // Patch cross-origin worker loading if @viggle/splat-engine-three spawns CDN worker files
+    const NativeWorker = window.Worker;
+    window.Worker = class extends NativeWorker {
+      constructor(url, opts) {
+        try {
+          const u = new URL(String(url), location.href), name = u.pathname.split('/').pop();
+          if (u.origin !== location.origin && /-worker\.js$/.test(name)) {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', `https://cdn.jsdelivr.net/npm/@viggle/splat-engine-three/dist/${name}`, false);
+            xhr.send();
+            if (xhr.status === 200) url = URL.createObjectURL(new Blob([xhr.responseText], { type: 'text/javascript' }));
+          }
+        } catch (e) { console.warn('Worker patch warning:', e); }
+        super(url, opts);
+      }
+    };
+
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
     import * as CANNON from 'cannon-es';
+    import { VSplatLoader, SplatClipLoader } from '@viggle/splat-engine-three';
 
-    const XBOT_URLS = [
-      'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Xbot.glb',
-      'https://cdn.jsdelivr.net/gh/mrdoob/three.js@dev/examples/models/gltf/Xbot.glb',
-      'https://threejs.org/examples/models/gltf/Xbot.glb'
-    ];
-    const STORAGE_KEY = 'xbot_bot_training_txt_v9';
+    const STORAGE_KEY = 'vsplat_bot_training_txt_v10';
     const GEMINI_KEY_STORAGE = 'xbot_gemini_api_key_v1';
     const GEMINI_MODEL_STORAGE = 'xbot_gemini_model_v1';
     const GH_REPO_STORAGE = 'xbot_gh_repo_v1';
@@ -346,6 +374,10 @@
     const capeToggleBtn = document.getElementById('capeToggleBtn');
     const ghRepoInput = document.getElementById('ghRepo');
     const ghBranchInput = document.getElementById('ghBranch');
+    const talkBtn = document.getElementById('talkBtn');
+    const talkText = document.getElementById('talkText');
+    const talkVoice = document.getElementById('talkVoice');
+    const faceStatus = document.getElementById('faceStatus');
 
     function addLog(text, cls = 'msg-bot') {
       const div = document.createElement('div');
@@ -380,7 +412,18 @@
 
     // --- Top-Level State ---
     let heldProp = null;
-    let modelRoot = null;
+    let modelRoot = null;       // THREE.Object3D holding driver bones (for GLB/FBX or invisible VSplat driver)
+    let vsplatChar = null;      // SplatCharacter Object3D from @viggle/splat-engine-three
+    let vsplatMeta = null;      // { restNodes, nodeIndex, joints, facial, height }
+    let vsplatClipLoader = new SplatClipLoader();
+    let activeSplatClip = null;
+    let activePoseSplatClip = null;
+    let poseSyncBusy = false;
+    let poseSyncDirty = false;
+    let lastPoseSyncAt = 0;
+    let talking = false;
+    let talkSplatClip = null;
+
     let skelHelper = null;
     let showSkel = false;
     let charBasis = null;
@@ -395,8 +438,8 @@
     let leanTipTimer = 0;
     let lastImpactTime = 0;
 
-    let activePlay = null;     // FBX playback + AI overrides + IK touches
-    let activeProcPlay = null; // Kept null for compatibility; animation playback is asset-only.
+    let activePlay = null;
+    let activeProcPlay = null;
     let activeNav = null;
     let getUpAnim = null;
     let pelvisIndependent = true;
@@ -421,7 +464,6 @@
     const restHipsWorldPos = new THREE.Vector3(0, 0.95, 0);
     const transitionState = { active: false, elapsed: 0, blendDur: 0.42, startPose: null, goalPose: null };
 
-    // Retargeted GitHub FBX Asset Library
     const ASSET_LIBRARY = new Map();
 
     // --- Gemini Settings ---
@@ -679,7 +721,7 @@
       const b = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: matLimb, shape: new CANNON.Sphere(c.r), collisionFilterGroup: GRP_LIMB, collisionFilterMask: GRP_PROP });
       b.collisionResponse = true;
       b.addEventListener('collide', (ev) => {
-        if (ragdollActive || balanceGraceTimer > 0) return;
+        if (ragdollActive || balanceGraceTimer > 0 || !modelRoot) return;
         const prop = ev.body;
         if (!prop || prop.mass <= 0) return;
         if (heldProp && heldProp.body === prop) return;
@@ -722,15 +764,16 @@
     capeGeo.setAttribute('position', new THREE.BufferAttribute(capePositions, 3));
     capeGeo.setIndex(capeIndices);
     const capeMesh = new THREE.Mesh(capeGeo, new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide }));
-    capeMesh.castShadow = true; capeMesh.frustumCulled = false; scene.add(capeMesh);
+    capeMesh.castShadow = true; capeMesh.frustumCulled = false; capeMesh.visible = false; scene.add(capeMesh);
 
     capeToggleBtn.onclick = () => {
-      capeEnabled = !capeEnabled; capeMesh.visible = capeEnabled;
+      capeEnabled = !capeEnabled; capeMesh.visible = Boolean(capeEnabled && modelRoot);
       capeToggleBtn.textContent = capeEnabled ? 'Cape: ON' : 'Cape: OFF';
       capeToggleBtn.classList.toggle('active', capeEnabled);
     };
 
     function stepClothCape(dt) {
+      capeMesh.visible = Boolean(capeEnabled && modelRoot);
       if (!capeEnabled || !modelRoot || !bones.Spine2 || !bones.LeftArm || !bones.RightArm) return;
       const pLA = new THREE.Vector3(), pRA = new THREE.Vector3(), pSp = new THREE.Vector3(), pHips = new THREE.Vector3(), pHead = new THREE.Vector3();
       const pLLeg = new THREE.Vector3(), pRLeg = new THREE.Vector3();
@@ -803,10 +846,12 @@
     function stopMixerClips() {
       if (currentMixerAction) { currentMixerAction.stop(); currentMixerAction = null; }
       if (mixMixerAction) { mixMixerAction.stop(); mixMixerAction = null; }
+      activeSplatClip = null;
     }
 
     function activateRagdoll(initialPush = new THREE.Vector3(), hitPartKey = 'Spine2') {
       if (!modelRoot || !bones.Hips) return;
+      stopTalk(true);
       clearRagdoll();
       stopMixerClips();
       ragdollActive = true; activePlay = null; activeProcPlay = null; activeNav = null; getUpAnim = null;
@@ -909,6 +954,7 @@
     }
 
     function resetPoseClean() {
+      stopTalk(true);
       clearRagdoll();
       stopMixerClips();
       activePlay = null; activeProcPlay = null; activeNav = null; getUpAnim = null;
@@ -921,38 +967,355 @@
       transitionState.active = false;
       updateFootAnchorsFromPose(resetTarget);
       pelvisIndependent = true; updatePelvisBtn();
+      if (vsplatChar) syncPoseToVSplat(true);
       statusBadge.textContent = 'Pose reset — Ready!';
     }
 
-    // --- Skeleton & Full FBX Bone Retargeting ---
+    // --- Skeleton & MetaHuman <-> Mixamo Bone Aliases ---
     const BONE_ALIASES = {
-      Hips: ['Hips', 'Pelvis', 'hip', 'hips', 'Root'],
-      Spine: ['Spine', 'spine_01', 'spine1'], Spine1: ['Spine1', 'Chest', 'spine_02'], Spine2: ['Spine2', 'UpperChest', 'spine_03'],
-      Neck: ['Neck', 'neck_01'], Head: ['Head', 'head'],
-      LeftShoulder: ['LeftShoulder', 'shoulder.L', 'clavicle_l', 'L_Clavicle'],
-      LeftArm: ['LeftArm', 'LeftUpperArm', 'upper_arm.L', 'upperarm_l', 'L_UpperArm'],
-      LeftForeArm: ['LeftForeArm', 'LeftLowerArm', 'forearm.L', 'lowerarm_l', 'L_Forearm'],
-      LeftHand: ['LeftHand', 'hand.L', 'hand_l', 'L_Hand'],
-      RightShoulder: ['RightShoulder', 'shoulder.R', 'clavicle_r', 'R_Clavicle'],
-      RightArm: ['RightArm', 'RightUpperArm', 'upper_arm.R', 'upperarm_r', 'R_UpperArm'],
-      RightForeArm: ['RightForeArm', 'RightLowerArm', 'forearm.R', 'lowerarm_r', 'R_Forearm'],
-      RightHand: ['RightHand', 'hand.R', 'hand_r', 'R_Hand'],
-      LeftUpLeg: ['LeftUpLeg', 'LeftThigh', 'thigh.L', 'thigh_l', 'L_Thigh'],
-      LeftLeg: ['LeftLeg', 'LeftShin', 'shin.L', 'calf_l', 'L_Calf'],
-      LeftFoot: ['LeftFoot', 'foot.L', 'foot_l', 'L_Foot'],
-      LeftToeBase: ['LeftToeBase', 'LeftToes', 'toe.L', 'ball_l'],
-      RightUpLeg: ['RightUpLeg', 'RightThigh', 'thigh.R', 'thigh_r', 'R_Thigh'],
-      RightLeg: ['RightLeg', 'RightShin', 'shin.R', 'calf_r', 'R_Calf'],
-      RightFoot: ['RightFoot', 'foot.R', 'foot_r', 'R_Foot'],
-      RightToeBase: ['RightToeBase', 'RightToes', 'toe.R', 'ball_r']
+      Hips: ['Hips', 'pelvis', 'Pelvis', 'hip', 'hips', 'Root'],
+      Spine: ['Spine', 'spine_01', 'spine1'],
+      Spine1: ['Spine1', 'Chest', 'spine_03', 'spine_02'],
+      Spine2: ['Spine2', 'UpperChest', 'spine_05', 'spine_03'],
+      Neck: ['Neck', 'neck_01'],
+      Head: ['Head', 'head'],
+      LeftShoulder: ['LeftShoulder', 'clavicle_l', 'shoulder.L', 'L_Clavicle'],
+      LeftArm: ['LeftArm', 'upperarm_l', 'LeftUpperArm', 'upper_arm.L', 'L_UpperArm'],
+      LeftForeArm: ['LeftForeArm', 'lowerarm_l', 'LeftLowerArm', 'forearm.L', 'L_Forearm'],
+      LeftHand: ['LeftHand', 'hand_l', 'hand.L', 'L_Hand'],
+      RightShoulder: ['RightShoulder', 'clavicle_r', 'shoulder.R', 'R_Clavicle'],
+      RightArm: ['RightArm', 'upperarm_r', 'RightUpperArm', 'upper_arm.R', 'R_UpperArm'],
+      RightForeArm: ['RightForeArm', 'lowerarm_r', 'RightLowerArm', 'forearm.R', 'R_Forearm'],
+      RightHand: ['RightHand', 'hand_r', 'hand.R', 'R_Hand'],
+      LeftUpLeg: ['LeftUpLeg', 'thigh_l', 'LeftThigh', 'thigh.L', 'L_Thigh'],
+      LeftLeg: ['LeftLeg', 'calf_l', 'LeftShin', 'shin.L', 'L_Calf'],
+      LeftFoot: ['LeftFoot', 'foot_l', 'foot.L', 'L_Foot'],
+      LeftToeBase: ['LeftToeBase', 'ball_l', 'LeftToes', 'toe.L'],
+      RightUpLeg: ['RightUpLeg', 'thigh_r', 'RightThigh', 'thigh.R', 'R_Thigh'],
+      RightLeg: ['RightLeg', 'calf_r', 'RightShin', 'shin.R', 'R_Calf'],
+      RightFoot: ['RightFoot', 'foot_r', 'foot.R', 'R_Foot'],
+      RightToeBase: ['RightToeBase', 'ball_r', 'RightToes', 'toe.R']
     };
     const FINGER_NAMES = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
     for (const side of ['Left', 'Right']) {
+      const s = side === 'Left' ? 'l' : 'r';
       for (const fn of FINGER_NAMES) {
         for (let i = 1; i <= 3; i++) {
-          BONE_ALIASES[`${side}Hand${fn}${i}`] = [`${side}Hand${fn}${i}`, `${side}${fn}${i}`];
+          BONE_ALIASES[`${side}Hand${fn}${i}`] = [`${side}Hand${fn}${i}`, `${fn.toLowerCase()}_0${i}_${s}`, `${side}${fn}${i}`];
         }
       }
+    }
+
+    // Full MetaHuman parent hierarchy for building a matching Three.js driver rig + GLB clips from .vsplat
+    const MH_PARENTS = {
+      root: null,
+      pelvis: 'root',
+      spine_01: 'pelvis', spine_02: 'spine_01', spine_03: 'spine_02', spine_04: 'spine_03', spine_05: 'spine_04',
+      neck_01: 'spine_05', neck_02: 'neck_01', head: 'neck_02',
+      clavicle_l: 'spine_05', upperarm_l: 'clavicle_l', lowerarm_l: 'upperarm_l', hand_l: 'lowerarm_l',
+      clavicle_r: 'spine_05', upperarm_r: 'clavicle_r', lowerarm_r: 'upperarm_r', hand_r: 'lowerarm_r',
+      thigh_l: 'pelvis', calf_l: 'thigh_l', foot_l: 'calf_l', ball_l: 'foot_l',
+      thigh_r: 'pelvis', calf_r: 'thigh_r', foot_r: 'calf_r', ball_r: 'foot_r'
+    };
+    for (const s of ['l', 'r']) {
+      for (const f of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
+        MH_PARENTS[`${f}_01_${s}`] = `hand_${s}`;
+        MH_PARENTS[`${f}_02_${s}`] = `${f}_01_${s}`;
+        MH_PARENTS[`${f}_03_${s}`] = `${f}_02_${s}`;
+      }
+    }
+
+    function getVSplatBoneWorldMat4(sc, name) {
+      if (!sc) return null;
+      try {
+        let m = null;
+        if (typeof sc.character?.getBoneWorldMatrix === 'function') m = sc.character.getBoneWorldMatrix(name);
+        else if (typeof sc.getBoneWorldMatrix === 'function') m = sc.getBoneWorldMatrix(name);
+        else if (typeof sc.armature?.getBoneWorldMatrix === 'function') m = sc.armature.getBoneWorldMatrix(name);
+        else if (typeof sc.armature?.skeleton?.getBoneWorldMatrix === 'function') m = sc.armature.skeleton.getBoneWorldMatrix(name);
+        const d = m?.data || m?.elements || m;
+        if (d && d.length === 16) return new THREE.Matrix4().fromArray(d);
+      } catch {}
+      return null;
+    }
+
+    function buildDriverFromVSplat(sc) {
+      sc.position.set(0, 0, 0);
+      sc.rotation.set(0, 0, 0);
+      sc.scale.set(1, 1, 1);
+      sc.updateMatrixWorld(true);
+      try { sc.update?.(0); } catch {}
+
+      const worldMats = {};
+      for (const name of Object.keys(MH_PARENTS)) {
+        const m = getVSplatBoneWorldMat4(sc, name);
+        if (m) worldMats[name] = m;
+      }
+
+      // Check optional facial bones (441-bone MetaHuman .vsplat)
+      const facialNames = [
+        'FACIAL_C_FacialRoot', 'FACIAL_C_Jaw', 'FACIAL_C_LowerLipRotation', 'FACIAL_C_Chin',
+        'FACIAL_C_MouthLower', 'FACIAL_C_MouthUpper', 'FACIAL_C_LipLower', 'FACIAL_L_LipLower',
+        'FACIAL_R_LipLower', 'FACIAL_C_LipUpper', 'FACIAL_L_LipUpper', 'FACIAL_R_LipUpper',
+        'FACIAL_L_LipCorner', 'FACIAL_R_LipCorner', 'FACIAL_C_Tongue1', 'FACIAL_C_Tongue2',
+        'FACIAL_L_EyelidUpperA', 'FACIAL_L_EyelidUpperB', 'FACIAL_R_EyelidUpperA', 'FACIAL_R_EyelidUpperB',
+        'FACIAL_C_NoseTip', 'FACIAL_L_Eye', 'FACIAL_R_Eye'
+      ];
+      const facialMats = {};
+      for (const fn of facialNames) {
+        const m = getVSplatBoneWorldMat4(sc, fn);
+        if (m) facialMats[fn] = m;
+      }
+
+      if (!worldMats.pelvis) {
+        throw new Error('Could not read MetaHuman bones (pelvis) from this .vsplat file.');
+      }
+
+      if (!worldMats.root) worldMats.root = new THREE.Matrix4().identity();
+
+      const driverGroup = new THREE.Group();
+      driverGroup.name = 'VSplatDriverRig';
+      driverGroup.userData.isVSplatDriver = true;
+
+      const boneNodes = {};
+      const restNodes = [];
+      const nodeIndex = {};
+
+      for (const name of Object.keys(MH_PARENTS)) {
+        if (!worldMats[name]) continue;
+        const bone = new THREE.Bone();
+        bone.name = name;
+        boneNodes[name] = bone;
+      }
+
+      // Build parent-child hierarchy & compute exact local TRS
+      const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
+      for (const name of Object.keys(boneNodes)) {
+        const bone = boneNodes[name];
+        let parName = MH_PARENTS[name];
+        while (parName && !boneNodes[parName]) parName = MH_PARENTS[parName];
+        if (parName && boneNodes[parName]) {
+          boneNodes[parName].add(bone);
+          const localM = worldMats[parName].clone().invert().multiply(worldMats[name]);
+          localM.decompose(pos, quat, scl);
+        } else {
+          driverGroup.add(bone);
+          worldMats[name].decompose(pos, quat, scl);
+        }
+        bone.position.copy(pos);
+        bone.quaternion.copy(quat);
+        bone.scale.copy(scl);
+
+        const idx = restNodes.length;
+        nodeIndex[name] = idx;
+        restNodes.push({
+          name,
+          parentName: parName || null,
+          bone,
+          t: pos.toArray(),
+          q: quat.toArray(),
+          s: scl.toArray(),
+          worldPos: new THREE.Vector3().setFromMatrixPosition(worldMats[name]),
+          worldQuat: new THREE.Quaternion().setFromRotationMatrix(worldMats[name]),
+          children: []
+        });
+      }
+
+      // Add detected facial bones as children of head (or FACIAL_C_FacialRoot) so Test Talk GLB can drive them
+      const headNodeIdx = nodeIndex.head;
+      for (const [fn, fm] of Object.entries(facialMats)) {
+        if (nodeIndex[fn] != null) continue;
+        let parName = (fn !== 'FACIAL_C_FacialRoot' && facialMats.FACIAL_C_FacialRoot) ? 'FACIAL_C_FacialRoot' : 'head';
+        if (['FACIAL_C_LipLower', 'FACIAL_L_LipLower', 'FACIAL_R_LipLower', 'FACIAL_C_Chin', 'FACIAL_C_MouthLower', 'FACIAL_C_LowerLipRotation', 'FACIAL_C_Tongue1'].includes(fn) && facialMats.FACIAL_C_Jaw) {
+          // Keep under FacialRoot unless jaw-parented; worldAxisRotToLocal handles both cleanly
+          parName = facialMats.FACIAL_C_FacialRoot ? 'FACIAL_C_FacialRoot' : 'head';
+        }
+        const parMat = worldMats[parName] || facialMats[parName] || worldMats.head;
+        const localM = parMat ? parMat.clone().invert().multiply(fm) : fm.clone();
+        localM.decompose(pos, quat, scl);
+        const idx = restNodes.length;
+        nodeIndex[fn] = idx;
+        restNodes.push({
+          name: fn,
+          parentName: parName,
+          bone: null,
+          t: pos.toArray(),
+          q: quat.toArray(),
+          s: scl.toArray(),
+          worldPos: new THREE.Vector3().setFromMatrixPosition(fm),
+          worldQuat: new THREE.Quaternion().setFromRotationMatrix(fm),
+          children: []
+        });
+      }
+
+      for (let i = 0; i < restNodes.length; i++) {
+        const pn = restNodes[i].parentName;
+        if (pn && nodeIndex[pn] != null) restNodes[nodeIndex[pn]].children.push(i);
+      }
+
+      vsplatMeta = {
+        restNodes,
+        nodeIndex,
+        boneNodes,
+        worldMats,
+        facialMats,
+        hasLips: Boolean(facialMats.FACIAL_C_Jaw || facialMats.FACIAL_C_LipLower || facialMats.FACIAL_C_LipUpper)
+      };
+
+      const facCount = Object.keys(facialMats).length;
+      if (vsplatMeta.hasLips) {
+        faceStatus.style.color = 'var(--ok)';
+        faceStatus.textContent = `441-style face detected (${facCount} facial bones) — lips ready!`;
+      } else {
+        faceStatus.style.color = 'var(--warn)';
+        faceStatus.textContent = `Body/expression .vsplat (${facCount} facial bones) — head nod talk ready.`;
+      }
+      talkBtn.disabled = false;
+
+      return driverGroup;
+    }
+
+    // Build an in-memory MetaHuman GLB buffer from vsplatMeta + frame samples
+    function packMetaHumanGLB(times, rotChannels, transChannels = []) {
+      const N = times.length;
+      const meta = vsplatMeta;
+      const nodes = meta.restNodes.map(rn => {
+        const obj = { name: rn.name, translation: rn.t, rotation: rn.q, scale: rn.s };
+        if (rn.children.length) obj.children = [...rn.children];
+        return obj;
+      });
+      const joints = meta.restNodes.map((_, i) => i);
+      const out = [];
+      for (const [nodeIdx, vals] of rotChannels) {
+        out.push({ node: nodeIdx, path: 'rotation', v: vals, c: vals.length === 4 && N > 1 });
+      }
+      for (const [nodeIdx, vals] of transChannels) {
+        out.push({ node: nodeIdx, path: 'translation', v: vals, c: vals.length === 3 && N > 1 });
+      }
+      // Root joint translation constant if not already present
+      if (!transChannels.some(([ni]) => ni === 0)) {
+        out.push({ node: 0, path: 'translation', v: meta.restNodes[0].t, c: true });
+      }
+
+      const floats = [...times];
+      for (const o of out) {
+        o.off = floats.length * 4;
+        if (o.c) {
+          for (let k = 0; k < N; k++) floats.push(...o.v);
+        } else {
+          floats.push(...o.v);
+        }
+      }
+      const bin = new Uint8Array(new Float32Array(floats).buffer);
+      const accessors = [
+        { bufferView: 0, byteOffset: 0, componentType: 5126, count: N, type: 'SCALAR', min: [times[0]], max: [times[N - 1]] }
+      ];
+      const samplers = [];
+      const channels = [];
+      out.forEach((o, k) => {
+        accessors.push({ bufferView: 0, byteOffset: o.off, componentType: 5126, count: N, type: o.path === 'rotation' ? 'VEC4' : 'VEC3' });
+        samplers.push({ input: 0, output: 1 + k, interpolation: 'LINEAR' });
+        channels.push({ sampler: k, target: { node: o.node, path: o.path } });
+      });
+
+      const doc = {
+        asset: { version: '2.0', generator: 'vsplat-arena-bridge' },
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes,
+        skins: [{ joints }],
+        buffers: [{ byteLength: bin.byteLength }],
+        bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: bin.byteLength }],
+        accessors,
+        animations: [{ name: 'pose', samplers, channels }]
+      };
+      const js8 = new TextEncoder().encode(JSON.stringify(doc));
+      const jl = (js8.length + 3) & ~3;
+      const bl = (bin.length + 3) & ~3;
+      const buf = new ArrayBuffer(28 + jl + bl);
+      const dv = new DataView(buf), u8 = new Uint8Array(buf);
+      dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, buf.byteLength, true);
+      dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); u8.fill(32, 20, 20 + jl); u8.set(js8, 20);
+      dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); u8.set(bin, 28 + jl);
+      return buf;
+    }
+
+    async function loadSplatClipFromGLB(glbBuf) {
+      const url = URL.createObjectURL(new Blob([glbBuf], { type: 'model/gltf-binary' }));
+      try {
+        return await vsplatClipLoader.loadAsync(url);
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+    }
+
+    async function threeClipToVSplatClip(threeClip) {
+      if (!vsplatChar || !vsplatMeta || !modelRoot || !threeClip) return null;
+      const dur = Math.max(0.1, threeClip.duration || 1.0);
+      const fps = 30, N = Math.max(4, Math.ceil(dur * fps) + 1);
+      const times = Array.from({ length: N }, (_, k) => k / fps);
+      const meta = vsplatMeta;
+      const rotMap = new Map();
+      for (let i = 0; i < meta.restNodes.length; i++) {
+        if (meta.restNodes[i].bone) rotMap.set(i, []);
+      }
+
+      // Sample using a dedicated temporary mixer on driverRoot without mutating live pose afterward
+      const savedQuats = meta.restNodes.map(rn => rn.bone ? rn.bone.quaternion.clone() : null);
+      const tmpMixer = new THREE.AnimationMixer(modelRoot);
+      const act = tmpMixer.clipAction(threeClip);
+      act.play();
+
+      for (const rawT of times) {
+        tmpMixer.setTime(Math.min(rawT, dur));
+        for (const [i, arr] of rotMap) {
+          const q = meta.restNodes[i].bone.quaternion;
+          const len = arr.length;
+          if (len && arr[len - 4] * q.x + arr[len - 3] * q.y + arr[len - 2] * q.z + arr[len - 1] * q.w < 0) {
+            arr.push(-q.x, -q.y, -q.z, -q.w);
+          } else {
+            arr.push(q.x, q.y, q.z, q.w);
+          }
+        }
+      }
+      act.stop();
+      tmpMixer.uncacheClip(threeClip);
+      for (let i = 0; i < meta.restNodes.length; i++) {
+        if (meta.restNodes[i].bone && savedQuats[i]) meta.restNodes[i].bone.quaternion.copy(savedQuats[i]);
+      }
+
+      const glbBuf = packMetaHumanGLB(times, [...rotMap.entries()]);
+      return await loadSplatClipFromGLB(glbBuf);
+    }
+
+    function syncPoseToVSplat(immediate = false) {
+      if (!vsplatChar || !vsplatMeta || talking) return;
+      const now = performance.now();
+      if (!immediate && now - lastPoseSyncAt < 34) { poseSyncDirty = true; return; }
+      if (poseSyncBusy) { poseSyncDirty = true; return; }
+      poseSyncBusy = true; poseSyncDirty = false; lastPoseSyncAt = now;
+
+      const rotChannels = [];
+      for (let i = 0; i < vsplatMeta.restNodes.length; i++) {
+        const rn = vsplatMeta.restNodes[i];
+        const q = rn.bone ? rn.bone.quaternion.toArray() : rn.q;
+        rotChannels.push([i, q]);
+      }
+      const glbBuf = packMetaHumanGLB([0, 1], rotChannels);
+      loadSplatClipFromGLB(glbBuf).then(newClip => {
+        if (vsplatChar && newClip && !activeSplatClip && !talking) {
+          const prev = activePoseSplatClip;
+          activePoseSplatClip = newClip;
+          vsplatChar.play(newClip, { loop: true });
+          try { vsplatChar.update(0); } catch {}
+          if (prev && prev !== newClip) { try { prev.dispose?.(); } catch {} }
+        } else {
+          try { newClip?.dispose?.(); } catch {}
+        }
+      }).catch(() => {}).finally(() => {
+        poseSyncBusy = false;
+        if (poseSyncDirty) syncPoseToVSplat(false);
+      });
     }
 
     function findBoneSmart(root, aliases) {
@@ -981,7 +1344,6 @@
     }
 
     function getModelBasis(rootObj) {
-      // If skinned, reset to true bind T-pose before measuring basis
       rootObj.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.pose(); });
       rootObj.updateMatrixWorld(true);
       const wp = (aliases) => { const b = findBoneSmart(rootObj, aliases); const v = new THREE.Vector3(); if (b) { b.getWorldPosition(v); return v; } return null; };
@@ -995,7 +1357,6 @@
       const pRF = wp(BONE_ALIASES.RightFoot) || pHips.clone().add(new THREE.Vector3(-0.1, -0.85, 0));
 
       const up = sd(pHead.clone().sub(pHips), new THREE.Vector3(0, 1, 0));
-      // Use hip-to-hip vector for Left so raised/crossed arms in frame-0 never corrupt orientation!
       const rawL = pLUp.clone().sub(pRUp); rawL.addScaledVector(up, -rawL.dot(up));
       const left = sd(rawL, new THREE.Vector3(1, 0, 0));
       let forward = sd(new THREE.Vector3().crossVectors(left, up), new THREE.Vector3(0, 0, 1));
@@ -1100,7 +1461,6 @@
 
       const tracks = [];
       for (const [key, buf] of Object.entries(quatBuffers)) {
-        // Use uuid so colons or special bone names in custom models always bind cleanly!
         tracks.push(new THREE.QuaternionKeyframeTrack(`${bones[key].uuid}.quaternion`, times, buf));
       }
 
@@ -1121,12 +1481,13 @@
         mappedBones: Object.keys(srcBones).length,
         hipYCurve,
         rootDispMeters: totalHoriz,
-        rootSpeed: totalHoriz > 0.25 ? totalHoriz / dur : 0
+        rootSpeed: totalHoriz > 0.25 ? totalHoriz / dur : 0,
+        splatClip: null
       };
     }
 
     function initSkeleton(gltfScene) {
-      if (!gltfScene || !gltfScene.isObject3D) throw new Error('The GLB did not contain a valid 3D scene.');
+      if (!gltfScene || !gltfScene.isObject3D) throw new Error('Invalid character object.');
       clearRagdoll();
       stopMixerClips();
       if (skelHelper) { scene.remove(skelHelper); skelHelper = null; }
@@ -1134,19 +1495,29 @@
       Object.keys(bones).forEach(k => delete bones[k]); Object.keys(restData).forEach(k => delete restData[k]);
       fingerRig.left = {}; fingerRig.right = {};
 
+      const isDriver = Boolean(gltfScene.userData?.isVSplatDriver);
       modelRoot = gltfScene;
       modelRoot.traverse((o) => { o.frustumCulled = false; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.visible = true; } });
-      modelRoot.updateMatrixWorld(true);
-      const rawBox = new THREE.Box3().setFromObject(modelRoot);
-      const rawSize = rawBox.getSize(new THREE.Vector3());
-      if (rawBox.isEmpty() || !Number.isFinite(rawSize.y) || rawSize.y < 0.05) {
-        throw new Error('The GLB contains no visible mesh bounds.');
+
+      if (!isDriver) {
+        // Non-vsplat GLB/FBX fallback
+        modelRoot.updateMatrixWorld(true);
+        const rawBox = new THREE.Box3().setFromObject(modelRoot);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        if (rawBox.isEmpty() || !Number.isFinite(rawSize.y) || rawSize.y < 0.05) {
+          throw new Error('The model contains no visible mesh bounds.');
+        }
+        modelRoot.scale.multiplyScalar(1.75 / Math.max(0.1, rawSize.y));
+        scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(modelRoot);
+        modelRoot.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+      } else {
+        scene.add(modelRoot);
+        modelRoot.position.set(0, 0, 0);
       }
-      modelRoot.scale.multiplyScalar(1.75 / Math.max(0.1, rawSize.y));
-      scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(modelRoot);
-      modelRoot.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-      baseRootPos.copy(modelRoot.position); modelRoot.updateMatrixWorld(true);
+
+      baseRootPos.copy(modelRoot.position);
+      modelRoot.updateMatrixWorld(true);
 
       for (const [key, aliases] of Object.entries(BONE_ALIASES)) {
         const b = findBoneSmart(modelRoot, aliases);
@@ -1246,10 +1617,12 @@
 
       for (const entry of ASSET_LIBRARY.values()) {
         const ret = retargetClipToActiveModel(entry.rawObj, entry.rawClip);
-        if (ret) Object.assign(entry, ret);
+        if (ret) {
+          if (entry.splatClip) { try { entry.splatClip.dispose?.(); } catch {} }
+          Object.assign(entry, ret);
+        }
       }
 
-      // Immediately snap IK joint handle spheres onto the loaded skeleton!
       ikGroup.visible = ikEnabled;
       let visibleIK = 0;
       for (const cfg of IK_CONFIG) {
@@ -1262,6 +1635,35 @@
       modelRoot.updateMatrixWorld(true);
       addLog(`Skeleton ready: ${Object.keys(bones).length} bones mapped; ${visibleIK}/${IK_CONFIG.length} IK handles connected.`, 'msg-bot');
       if (visibleIK < 6) addLog('Warning: fewer than six IK joints mapped; check the model rig.', 'msg-err');
+    }
+
+    async function loadVSplatCharacter(url, label = 'character.vsplat') {
+      stopTalk(true);
+      statusBadge.textContent = `Loading ${label}...`;
+      addLog(`Loading VSplat character: ${label}...`, 'msg-sys');
+
+      if (vsplatChar) {
+        scene.remove(vsplatChar);
+        try { vsplatChar.dispose?.(); } catch {}
+        vsplatChar = null;
+        vsplatMeta = null;
+      }
+      if (activePoseSplatClip) { try { activePoseSplatClip.dispose?.(); } catch {} activePoseSplatClip = null; }
+      activeSplatClip = null;
+
+      const loader = new VSplatLoader();
+      vsplatChar = await loader.loadAsync(url);
+      scene.add(vsplatChar);
+      try { vsplatChar.update(0); } catch {}
+
+      const driver = buildDriverFromVSplat(vsplatChar);
+      initSkeleton(driver);
+      Object.assign(targetPose, sanitizePose(DEFAULT_POSE));
+      Object.assign(currentPose, targetPose);
+      updateFootAnchorsFromPose(targetPose);
+
+      statusBadge.textContent = `VSplat ready (${label}) — ${Object.keys(bones).length} bones, 10 IK joints, ${ASSET_LIBRARY.size} FBX assets`;
+      addLog(`VSplat "${label}" spawned in arena!`, 'msg-bot');
     }
 
     function isFiniteQuat(q) { return q && Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z) && Number.isFinite(q.w) && q.lengthSq() > 1e-8; }
@@ -1519,7 +1921,7 @@
         new THREE.SphereGeometry(cfg.radius, 18, 14),
         new THREE.MeshBasicMaterial({ color: cfg.color, transparent: true, opacity: 0.9, depthTest: false })
       );
-      mesh.renderOrder = 999; mesh.frustumCulled = false; mesh.userData.ikId = cfg.id;
+      mesh.renderOrder = 999; mesh.frustumCulled = false; mesh.userData.ikId = cfg.id; mesh.visible = false;
       ikGroup.add(mesh); ikHandles[cfg.id] = mesh;
     }
 
@@ -1532,6 +1934,7 @@
     function solveBodyIKDrag(ikId, worldTarget) {
       if (ikId === 'UserHand') { setUserHandPosition(worldTarget.x, worldTarget.y, worldTarget.z); return; }
       if (!charBasis || !bones.Hips) return;
+      stopTalk(true);
       stopMixerClips();
       activePlay = null; activeProcPlay = null; activeNav = null; getUpAnim = null;
       transitionState.active = false; seatedOnSurface = false;
@@ -1616,7 +2019,7 @@
     renderer.domElement.addEventListener('pointerdown', (e) => {
       if (!ikEnabled || !modelRoot) return;
       raycaster.setFromCamera(getNDC(e), camera);
-      const targets = ragdollActive ? [userHandMesh] : [...Object.values(ikHandles), userHandMesh];
+      const targets = ragdollActive ? [userHandMesh] : [...Object.values(ikHandles).filter(h => h.visible), userHandMesh];
       const hits = raycaster.intersectObjects(targets, false);
       if (hits.length > 0) {
         const hit = hits[0], camDir = new THREE.Vector3(); camera.getWorldDirection(camDir);
@@ -1644,7 +2047,7 @@
     renderer.domElement.addEventListener('pointerup', endDrag);
     renderer.domElement.addEventListener('pointercancel', endDrag);
 
-    // --- User Asset Playback (asset clips only) ---
+    // --- User Asset Playback (retargeted FBX/GLB + VSplat Clip Bridge) ---
     function findAssetFuzzy(keywords) {
       for (const kw of keywords) {
         if (!kw) continue;
@@ -1661,7 +2064,7 @@
       return [...ASSET_LIBRARY.keys()].filter(k => /idle|stand|wait|breath/.test(k));
     }
 
-    function activateMixerClip(entry, loop = true, fadeDur = 0.25, mixEntry = null, mixWeight = 0) {
+    async function activateMixerClip(entry, loop = true, fadeDur = 0.25, mixEntry = null, mixWeight = 0, useNativeSplatClip = true) {
       if (!animMixer || !entry || !entry.clip) return;
       const nextAct = animMixer.clipAction(entry.clip);
       nextAct.reset();
@@ -1683,6 +2086,16 @@
       } else if (mixMixerAction) {
         mixMixerAction.stop(); mixMixerAction = null;
       }
+
+      if (vsplatChar && useNativeSplatClip) {
+        if (!entry.splatClip) entry.splatClip = await threeClipToVSplatClip(entry.clip);
+        if (entry.splatClip) {
+          activeSplatClip = entry.splatClip;
+          vsplatChar.play(entry.splatClip, { loop });
+        }
+      } else {
+        activeSplatClip = null;
+      }
     }
 
     function startAssetPlayback(plan) {
@@ -1693,11 +2106,14 @@
         const mixEntry = mixKey ? ASSET_LIBRARY.get(mixKey) : null;
         const loop = plan.loop !== false;
 
+        stopTalk(true);
         clearRagdoll(); getUpAnim = null; seatedOnSurface = false; activeProcPlay = null;
         pelvisIndependent = false; updatePelvisBtn();
         transitionState.active = false; activeIdleKey = null;
 
-        activateMixerClip(entry, loop, 0.25, mixEntry, safeNum(plan.mixWeight, 0.45, 0, 1));
+        const hasLiveEdits = Boolean(plan.boneOverrides || (Array.isArray(plan.ikTargets) && plan.ikTargets.length) || plan.styleEffect === 'robotic' || mixEntry);
+        activateMixerClip(entry, loop, 0.25, mixEntry, safeNum(plan.mixWeight, 0.45, 0, 1), !hasLiveEdits);
+
         const seqKeys = Array.isArray(plan.sequence) ? plan.sequence.map(s => findAssetFuzzy([s])).filter(Boolean) : [];
         activePlay = {
           assetKey: key, mixKey, mixWeight: safeNum(plan.mixWeight, 0.45, 0, 1),
@@ -1708,12 +2124,12 @@
           styleEffect: plan.styleEffect || '',
           boneOverrides: plan.boneOverrides || null,
           ikTargets: Array.isArray(plan.ikTargets) ? plan.ikTargets : [],
-          time: 0, duration: entry.duration, grabbedFlags: {}
+          time: 0, duration: entry.duration, grabbedFlags: {},
+          hasLiveEdits
         };
         return true;
       }
 
-      // Asset-only policy: never synthesize or substitute a non-asset animation.
       addLog(`Animation asset not found: "${plan.asset || 'requested clip'}". Load the matching .fbx/.glb asset first.`, 'msg-err');
       return false;
     }
@@ -1896,7 +2312,7 @@
           if (ap.seqTimer >= Math.max(1.2, ap.duration)) {
             ap.seqTimer = 0; ap.seqIdx = (ap.seqIdx + 1) % ap.sequence.length;
             const nextKey = ap.sequence[ap.seqIdx], nextEntry = ASSET_LIBRARY.get(nextKey);
-            if (nextEntry) { ap.assetKey = nextKey; ap.duration = nextEntry.duration; activateMixerClip(nextEntry, ap.loop, 0.35); }
+            if (nextEntry) { ap.assetKey = nextKey; ap.duration = nextEntry.duration; activateMixerClip(nextEntry, ap.loop, 0.35, null, 0, !ap.hasLiveEdits); }
           }
         }
         if (ap.moveSpeed && !activeNav) {
@@ -1912,7 +2328,6 @@
           easeIntoPose({ ...DEFAULT_POSE, hipX: targetPose.hipX, hipY: getSupportSurfaceY(targetPose.hipX, targetPose.hipZ), hipZ: targetPose.hipZ, hipYaw: targetPose.hipYaw });
         }
       }
-
     }
 
     // --- Render Pose ---
@@ -1962,6 +2377,18 @@
           processIKTouches(activePlay.ikTargets, Math.min(1, activePlay.time / Math.max(0.1, activePlay.duration)), activePlay.grabbedFlags);
         }
         modelRoot.updateMatrixWorld(true);
+
+        if (vsplatChar) {
+          vsplatChar.position.set(currentPose.hipX, currentPose.hipY + fbxHipY, currentPose.hipZ);
+          if (activeSplatClip && !activePlay?.hasLiveEdits) {
+            vsplatChar.rotation.y = THREE.MathUtils.degToRad(currentPose.hipYaw);
+            try { vsplatChar.update(dt * (activePlay ? activePlay.speedMult : 1.0)); } catch {}
+          } else {
+            vsplatChar.rotation.y = 0;
+            syncPoseToVSplat(false);
+            try { vsplatChar.update(dt); } catch {}
+          }
+        }
       } else {
         if (!ragdollActive) {
           if ((activeDrag && activeDrag.id !== 'UserHand') || activeProcPlay) {
@@ -1983,7 +2410,7 @@
         }
 
         const frame = { ...currentPose };
-        const isIdleMode = !ragdollActive && !activePlay && !activeProcPlay && !activeNav && !getUpAnim && !seatedOnSurface && !activeDrag && targetPose.animMode === 'idle';
+        const isIdleMode = !ragdollActive && !activePlay && !activeProcPlay && !activeNav && !getUpAnim && !seatedOnSurface && !activeDrag && !talking && targetPose.animMode === 'idle';
         if (isIdleMode) {
           const idlePool = getIdleAssetKeys();
           if (idlePool.length > 0 && !currentMixerAction) {
@@ -2056,10 +2483,16 @@
         if (activeProcPlay?.ikTargets?.length) {
           processIKTouches(activeProcPlay.ikTargets, Math.min(1, (activeProcPlay.t % activeProcPlay.duration) / Math.max(0.1, activeProcPlay.duration)), activeProcPlay.grabbedFlags);
         }
+
+        if (vsplatChar) {
+          vsplatChar.position.set(frame.hipX, frame.hipY, frame.hipZ);
+          vsplatChar.rotation.y = 0;
+          if (!talking) syncPoseToVSplat(false);
+          try { vsplatChar.update(dt); } catch {}
+        }
       }
 
-      // Cycle between multiple idle FBX assets automatically if present in GitHub assets/
-      if (!ragdollActive && !activePlay && !activeProcPlay && !activeNav && !getUpAnim && !activeDrag) {
+      if (!ragdollActive && !activePlay && !activeProcPlay && !activeNav && !getUpAnim && !activeDrag && !talking) {
         const idlePool = getIdleAssetKeys();
         if (idlePool.length > 1) {
           idleClock += dt;
@@ -2074,7 +2507,6 @@
         }
       }
 
-      // Terrain-aware floor collision guard
       const supportY = getSupportSurfaceY(modelRoot.position.x, modelRoot.position.z, false);
       let minBodyY = Infinity;
       const tmp = new THREE.Vector3();
@@ -2083,7 +2515,9 @@
       }
       const targetFloorRef = floorRefWorldY + supportY;
       if (Number.isFinite(minBodyY) && minBodyY < targetFloorRef) {
-        modelRoot.position.y += (targetFloorRef - minBodyY);
+        const lift = targetFloorRef - minBodyY;
+        modelRoot.position.y += lift;
+        if (vsplatChar) vsplatChar.position.y += lift;
         modelRoot.updateMatrixWorld(true);
       }
 
@@ -2151,6 +2585,159 @@
       }
     }
 
+    // --- VSplat Phoneme Lip-Sync ("Test Talk") ---
+    function textToTimeline(text) {
+      const clean = (text || 'Hello!').trim();
+      const keys = [[0, 0, 0.08, 0, 0.2, 0]];
+      let t = 0.05;
+      const chVis = ch => {
+        if ('mbp'.includes(ch)) return [0.00, 0.04, 0.04, 0.90, 0.00, 0.075];
+        if ('fv'.includes(ch)) return [0.14, 0.08, 0.00, 0.55, 0.00, 0.085];
+        if ('ouwq'.includes(ch)) return [0.42, 0.00, 0.85, 0.00, 0.00, 0.105];
+        if ('eiy'.includes(ch)) return [0.24, 0.78, 0.00, 0.00, 0.18, 0.095];
+        if ('a'.includes(ch)) return [0.75, 0.32, 0.00, 0.00, 0.00, 0.115];
+        if ('tdnlrsz'.includes(ch)) return [0.28, 0.24, 0.08, 0.00, 0.68, 0.072];
+        if ('kgcjhx'.includes(ch)) return [0.34, 0.18, 0.32, 0.00, 0.28, 0.078];
+        return [0.20, 0.20, 0.10, 0.00, 0.10, 0.065];
+      };
+      for (const tok of (clean.match(/\S+|\s+/g) || ['Hello!'])) {
+        if (/^\s+$/.test(tok)) { t += 0.05; continue; }
+        const lc = tok.toLowerCase();
+        for (let k = 0; k < lc.length; k++) {
+          const c = lc[k];
+          if (!/[a-z]/.test(c)) {
+            if (',;:'.includes(c)) { keys.push([t, 0.02, 0.12, 0, 0.15, 0]); t += 0.18; }
+            else if ('.!?'.includes(c)) { keys.push([t, 0.00, 0.10, 0, 0.22, 0]); t += 0.28; }
+            continue;
+          }
+          const v = chVis(c);
+          t += v[5] * 0.48;
+          keys.push([t, v[0], v[1], v[2], v[3], v[4]]);
+          t += v[5] * 0.52;
+        }
+        keys.push([t, 0.08, 0.12, 0.04, 0.12, 0.05]);
+      }
+      t += 0.22; keys.push([t, 0, 0.08, 0, 0.2, 0]);
+      return { dur: t, keys };
+    }
+
+    function sampleTalkKeys(keys, t) {
+      let lo = 0, hi = keys.length - 1;
+      while (lo < hi - 1) { const m = (lo + hi) >> 1; if (keys[m][0] <= t) lo = m; else hi = m; }
+      const a = keys[lo], b = keys[hi];
+      const u = Math.min(1, Math.max(0, (t - a[0]) / Math.max(1e-4, b[0] - a[0]))), s = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      return [1, 2, 3, 4, 5].map(j => a[j] + (b[j] - a[j]) * s);
+    }
+
+    async function startTalk() {
+      if (!vsplatChar || !vsplatMeta) return addLog('Load a .vsplat character first.', 'msg-err');
+      stopTalk(true);
+      const text = talkText.value.trim() || 'Hello! I am testing my VSplat character.';
+      const tl = textToTimeline(text);
+      const fps = 30, N = Math.max(4, Math.ceil(tl.dur * fps) + 1);
+      const times = Array.from({ length: N }, (_, k) => k / fps);
+      const meta = vsplatMeta, idx = meta.nodeIndex;
+
+      const upDir = charBasis.up.clone().normalize();
+      const rightDir = charBasis.right.clone().normalize();
+      const fwdDir = charBasis.forward.clone().normalize();
+
+      let mouthW = 0.05;
+      if (idx.FACIAL_L_LipCorner != null && idx.FACIAL_R_LipCorner != null) {
+        mouthW = Math.max(1e-4, meta.restNodes[idx.FACIAL_L_LipCorner].worldPos.distanceTo(meta.restNodes[idx.FACIAL_R_LipCorner].worldPos));
+      }
+
+      const rotTracks = new Map(), transTracks = new Map();
+      const addR = n => { if (idx[n] != null && !rotTracks.has(idx[n])) rotTracks.set(idx[n], []); };
+      const addT = n => { if (idx[n] != null && !transTracks.has(idx[n])) transTracks.set(idx[n], []); };
+
+      ['FACIAL_C_Jaw', 'FACIAL_C_LowerLipRotation', 'FACIAL_C_MouthLower', 'FACIAL_C_MouthUpper', 'FACIAL_C_LipLower', 'FACIAL_C_LipUpper', 'FACIAL_C_Tongue1', 'FACIAL_C_Tongue2', 'FACIAL_L_EyelidUpperA', 'FACIAL_L_EyelidUpperB', 'FACIAL_R_EyelidUpperA', 'FACIAL_R_EyelidUpperB', 'head', 'neck_01'].forEach(addR);
+      ['FACIAL_C_LipLower', 'FACIAL_L_LipLower', 'FACIAL_R_LipLower', 'FACIAL_C_LipUpper', 'FACIAL_L_LipUpper', 'FACIAL_R_LipUpper', 'FACIAL_L_LipCorner', 'FACIAL_R_LipCorner', 'FACIAL_C_MouthLower', 'FACIAL_C_MouthUpper', 'FACIAL_C_Chin', 'FACIAL_L_EyelidUpperA', 'FACIAL_L_EyelidUpperB', 'FACIAL_R_EyelidUpperA', 'FACIAL_R_EyelidUpperB'].forEach(addT);
+
+      const rotLocalAxis = (name, axisW, ang) => {
+        const i = idx[name]; if (i == null) return null;
+        const rn = meta.restNodes[i];
+        const Rw = new THREE.Quaternion().setFromAxisAngle(axisW, ang);
+        const qDelta = rn.worldQuat.clone().invert().multiply(Rw).multiply(rn.worldQuat);
+        return new THREE.Quaternion(...rn.q).multiply(qDelta);
+      };
+      const pushR = (name, q) => {
+        const i = idx[name]; if (i == null || !rotTracks.has(i) || !q) return;
+        const a = rotTracks.get(i), l = a.length;
+        if (l && a[l - 4] * q.x + a[l - 3] * q.y + a[l - 2] * q.z + a[l - 1] * q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+        a.push(q.x, q.y, q.z, q.w);
+      };
+      const pushT = (name, dW) => {
+        const i = idx[name]; if (i == null || !transTracks.has(i)) return;
+        const rn = meta.restNodes[i], parI = idx[rn.parentName];
+        const parQ = parI != null ? meta.restNodes[parI].worldQuat : new THREE.Quaternion();
+        const dl = dW.clone().applyQuaternion(parQ.clone().invert());
+        transTracks.get(i).push(rn.t[0] + dl.x, rn.t[1] + dl.y, rn.t[2] + dl.z);
+      };
+
+      for (const rawT of times) {
+        const t = Math.min(rawT, tl.dur);
+        const [open, wide, pucker, press, tongue] = sampleTalkKeys(tl.keys, t);
+        const blinkP = (t + 0.8) % 2.6, blink = blinkP < 0.18 ? Math.sin((blinkP / 0.18) * Math.PI) : 0;
+
+        pushR('neck_01', rotLocalAxis('neck_01', rightDir, Math.sin(t * 2.7) * 0.015));
+        pushR('head', rotLocalAxis('head', rightDir, Math.sin(t * 2.7) * 0.025));
+        pushR('FACIAL_C_Jaw', rotLocalAxis('FACIAL_C_Jaw', rightDir, open * 0.185 - press * 0.025));
+        pushR('FACIAL_C_LowerLipRotation', rotLocalAxis('FACIAL_C_LowerLipRotation', rightDir, open * 0.10 + pucker * 0.09 - press * 0.06));
+        pushR('FACIAL_C_MouthLower', rotLocalAxis('FACIAL_C_MouthLower', rightDir, open * 0.08));
+        pushR('FACIAL_C_MouthUpper', rotLocalAxis('FACIAL_C_MouthUpper', rightDir, -open * 0.03 - pucker * 0.09));
+        pushR('FACIAL_C_LipLower', rotLocalAxis('FACIAL_C_LipLower', rightDir, open * 0.11 + pucker * 0.14 - press * 0.12));
+        pushR('FACIAL_C_LipUpper', rotLocalAxis('FACIAL_C_LipUpper', rightDir, -open * 0.05 - pucker * 0.15 + press * 0.10));
+        pushR('FACIAL_C_Tongue1', rotLocalAxis('FACIAL_C_Tongue1', rightDir, -tongue * 0.20));
+        pushR('FACIAL_C_Tongue2', rotLocalAxis('FACIAL_C_Tongue2', rightDir, -tongue * 0.15));
+
+        const dLow = new THREE.Vector3().addScaledVector(upDir, (-open * 0.16 + press * 0.06) * mouthW).addScaledVector(fwdDir, (pucker * 0.10) * mouthW);
+        const dUp = new THREE.Vector3().addScaledVector(upDir, (open * 0.055 - press * 0.05) * mouthW).addScaledVector(fwdDir, (pucker * 0.11) * mouthW);
+        ['FACIAL_C_LipLower', 'FACIAL_L_LipLower', 'FACIAL_R_LipLower', 'FACIAL_C_MouthLower', 'FACIAL_C_Chin'].forEach(n => pushT(n, dLow));
+        ['FACIAL_C_LipUpper', 'FACIAL_L_LipUpper', 'FACIAL_R_LipUpper', 'FACIAL_C_MouthUpper'].forEach(n => pushT(n, dUp));
+
+        const sShift = (wide * 0.11 - pucker * 0.13) * mouthW;
+        pushT('FACIAL_L_LipCorner', new THREE.Vector3().addScaledVector(rightDir, -sShift).addScaledVector(fwdDir, pucker * 0.08 * mouthW));
+        pushT('FACIAL_R_LipCorner', new THREE.Vector3().addScaledVector(rightDir, +sShift).addScaledVector(fwdDir, pucker * 0.08 * mouthW));
+
+        for (const lid of ['FACIAL_L_EyelidUpperA', 'FACIAL_L_EyelidUpperB', 'FACIAL_R_EyelidUpperA', 'FACIAL_R_EyelidUpperB']) {
+          pushR(lid, rotLocalAxis(lid, rightDir, blink * 0.30));
+          pushT(lid, new THREE.Vector3().addScaledVector(upDir, -blink * 0.10 * mouthW));
+        }
+      }
+
+      const bodyRot = [];
+      for (let i = 0; i < meta.restNodes.length; i++) {
+        if (rotTracks.has(i)) bodyRot.push([i, rotTracks.get(i)]);
+        else bodyRot.push([i, meta.restNodes[i].bone ? meta.restNodes[i].bone.quaternion.toArray() : meta.restNodes[i].q]);
+      }
+      const glbBuf = packMetaHumanGLB(times, bodyRot, [...transTracks.entries()]);
+      const clip = await loadSplatClipFromGLB(glbBuf);
+      if (talkSplatClip) { try { talkSplatClip.dispose?.(); } catch {} }
+      talkSplatClip = clip;
+      talking = true;
+      talkBtn.textContent = 'Stop Talk';
+      talkBtn.classList.add('active');
+      vsplatChar.play(clip, { loop: !(talkVoice.checked && 'speechSynthesis' in window) });
+      if (talkVoice.checked && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.onend = u.onerror = () => { if (talking) stopTalk(false); };
+        window.speechSynthesis.speak(u);
+      }
+      addLog(meta.hasLips ? 'VSplat Test Talk playing (lips + blinks).' : 'VSplat Test Talk playing (head nod).', 'msg-bot');
+    }
+
+    function stopTalk(silent = false) {
+      if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch {}
+      if (!talking) return;
+      talking = false;
+      talkBtn.textContent = 'Test Talk';
+      talkBtn.classList.remove('active');
+      if (!silent && vsplatChar) syncPoseToVSplat(true);
+    }
+    talkBtn.onclick = () => talking ? stopTalk(false) : startTalk();
+
     // --- GitHub Assets Auto-Discovery & FBX Retarget Loader ---
     function refreshAssetUI() {
       const entries = [...ASSET_LIBRARY.values()];
@@ -2183,7 +2770,7 @@
         fileName,
         rawObj: obj,
         rawClip,
-        ...(ret || { clip: null, duration: rawClip.duration, mappedBones: 0, rootDispMeters: 0, rootSpeed: 0, hipYCurve: [] })
+        ...(ret || { clip: null, duration: rawClip.duration, mappedBones: 0, rootDispMeters: 0, rootSpeed: 0, hipYCurve: [], splatClip: null })
       });
       refreshAssetUI();
       return { key, fileName, mappedBones: ret?.mappedBones || 0 };
@@ -2214,7 +2801,6 @@
       const errors = [];
       statusBadge.textContent = 'Scanning repository assets/...';
 
-      // 1) Try local ./assets/manifest.json
       try {
         const res = await fetch('./assets/manifest.json?t=' + Date.now());
         if (res.ok) {
@@ -2231,7 +2817,6 @@
         }
       } catch {}
 
-      // 2) Try GitHub Git Trees API recursively (finds files in assets/, animations/, or subfolders!)
       const repo = ghRepoInput.value.trim();
       const userBranch = ghBranchInput.value.trim() || 'main';
       if (repo && repo.includes('/')) {
@@ -2246,8 +2831,7 @@
               const data = await treeRes.json();
               if (Array.isArray(data.tree)) {
                 foundFiles = data.tree.filter(item =>
-                  item.type === 'blob' &&
-                  /\.(fbx|glb|gltf)$/i.test(item.path) &&
+                  item.type === 'blob' &&/\.(fbx|glb|gltf)$/i.test(item.path) &&
                   (/^(assets|animations)\//i.test(item.path) || !item.path.includes('/'))
                 );
                 usedBranch = br;
@@ -2269,7 +2853,7 @@
             const fileName = item.path.split('/').pop();
             const rawUrl = `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(usedBranch)}/${item.path.split('/').map(encodeURIComponent).join('/')}`;
             const r = await loadAssetUrl(rawUrl, fileName);
-            if (r.key) loaded.push(`${r.fileName} (${r.mappedBones} bones)`);
+            if (r.key) loaded.push(`${r.fileName}${r.mappedBones ? ` (${r.mappedBones} bones)` : ''}`);
             else if (r.error) errors.push(r.error);
           }
         } else if (errors.length === 0) {
@@ -2281,10 +2865,12 @@
 
       for (const err of errors) addLog(err, 'msg-err');
       if (loaded.length > 0) {
-        addLog(`Retargeted ${loaded.length} asset(s): ${loaded.join(', ')}`, 'msg-bot');
-        statusBadge.textContent = `Ready — ${loaded.length} GitHub FBX asset(s) retargeted + IK active`;
-      } else {
-        statusBadge.textContent = 'Ready — waiting for animation assets; IK joints active';
+        addLog(`Loaded ${loaded.length} animation asset(s): ${loaded.join(', ')}`, 'msg-bot');
+        statusBadge.textContent = vsplatChar
+          ? `VSplat ready — ${loaded.length} FBX asset(s) retargeted + IK active`
+          : `Loaded ${loaded.length} FBX asset(s) — now click "Load .vsplat" to spawn your character!`;
+      } else if (!vsplatChar) {
+        statusBadge.textContent = 'Arena ready — click "Load .vsplat" (or drop a .vsplat file / paste URL)';
       }
       refreshAssetUI();
     }
@@ -2387,7 +2973,7 @@
       finally { autoTrainRefBtn.disabled = false; }
     };
 
-    // --- Gemini Brain: Orchestrates User Animation Assets + AI Creativity + Smart IK ---
+    // --- Gemini Brain: Orchestrates User Animation Assets + AI Creativity + Smart IK + VSplat Talk ---
     function buildSystemPrompt() {
       const facing = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
       const userDist = Math.hypot(userHandMesh.position.x - targetPose.hipX, userHandMesh.position.z - targetPose.hipZ);
@@ -2395,10 +2981,10 @@
         `- "${a.fileName}" (key="${a.key}", dur=${a.duration.toFixed(2)}s, rootMoveSpeed=${a.rootSpeed.toFixed(2)}m/s)`
       ).join('\n') || '(No animation assets loaded. Do not invent or substitute animation clips.)';
 
-      return `You are the AI brain of a 3D humanoid robot in a 22m x 22m physics arena.
+      return `You are the AI brain of a 3D VSplat MetaHuman character in a 22m x 22m physics arena.
 YOUR CORE PRINCIPLE:
-Command Result = GitHub FBX Assets (from assets/ below) + Your AI Creativity + Smart Edits (IK Targets, Bone Overrides, Style Effects, Mixing, Navigation)!
-Use ONLY the exact animation clips listed below from the user's GitHub/local assets. Never invent, synthesize, substitute, or fetch other animation clips. If no matching asset exists, clearly tell the user the asset is missing.
+Command Result = GitHub FBX Assets (from assets/ below) + Your AI Creativity + Smart Edits (IK Targets, Bone Overrides, Style Effects, Mixing, Navigation, Facial Talk)!
+Use ONLY the exact animation clips listed below from the user's GitHub/local assets. Never invent, synthesize, substitute, or fetch other animation clips.
 
 ### ONLY AVAILABLE USER-PROVIDED ANIMATION ASSETS:
 ${assetCatalog}
@@ -2418,9 +3004,10 @@ ${trainingEditor.value}
 3. SMART IK TOUCHES ("ikTargets" + "moveTo"):
    - e.g. "pick up the ball/cube": use "moveTo": { "target": "ball", "stopDistance": 0.58, "asset": "walking.fbx" }, and "onArrive": { "asset": "pickup.fbx", "loop": false, "ikTargets": [{ "limb": "rightArm", "target": "ball", "blend": 0.92, "activeFrom": 0.2, "activeTo": 0.82, "grabAt": 0.52 }] }!
    - e.g. "shake my hand": look at User Hand distance (${userDist.toFixed(2)}m). If close (<0.85m), play handshake FBX + ikTargets=[{ "limb": "rightArm", "target": "user_hand", "blend": 1.0 }]. If medium (0.85..1.4m), take a forward step or lean torsoPitch forward + extend arm with IK! If far (>1.4m), "moveTo": { "target": "user_hand", "stopDistance": 0.78, "asset": "walking.fbx" } then "onArrive" play handshake FBX + IK!
-4. REAL PHYSICS & ACTIONS:
+4. REAL PHYSICS, FACIAL TALK & ACTIONS:
    - "drop" / "throw": set "dropHeld": true or "throwHeld": true.
    - "get up" / "stand up": if ragdollActive is true, set "systemAction": "get_up"; for instant reset use "systemAction": "stand_up".
+   - If the user asks you to speak/talk and you want the VSplat lips to animate with "reply", set "speakReply": true (facial rig lips detected=${Boolean(vsplatMeta?.hasLips)}).
    - If user teaches or corrects you, save a concise rule in "learnedRule" so bot_training.txt remembers forever!
 
 ### ARENA SPATIAL MAP:
@@ -2438,6 +3025,7 @@ ${trainingEditor.value}
 ### OUTPUT STRICT JSON ONLY:
 {
   "reply": "Short clear reply in user's language",
+  "speakReply": false,
   "systemAction": "none | get_up | stand_up | ragdoll | jump_air",
   "dropHeld": false,
   "throwHeld": false,
@@ -2490,7 +3078,7 @@ ${trainingEditor.value}
         try {
           statusBadge.textContent = `Thinking (${modelId})...`;
           const parsed = await callGeminiModel(modelId, apiKey, userMessage, customParts);
-          statusBadge.textContent = `Ready — ${modelId} + GitHub FBX Assets`;
+          statusBadge.textContent = `Ready — ${modelId} + VSplat`;
           return { parsed, modelUsed: modelId };
         } catch (err) { lastErr = err; addLog(`Model ${modelId} failed: ${err.message}`, 'msg-sys'); }
       }
@@ -2499,6 +3087,7 @@ ${trainingEditor.value}
 
     function executeGeminiPlan(plan) {
       if (!plan || typeof plan !== 'object') return;
+      if (!modelRoot) return addLog('Load a .vsplat character first!', 'msg-err');
 
       if (plan.dropHeld) { releaseHeldProp(); applyHandPreset('open', targetPose); }
       if (plan.throwHeld && heldProp) {
@@ -2548,9 +3137,15 @@ ${trainingEditor.value}
         seatedOnSurface = merged.hipY < -0.5;
         easeIntoPose(merged);
       }
+
+      if (plan.speakReply && plan.reply && vsplatChar && !activePlay && !activeNav) {
+        talkText.value = plan.reply;
+        startTalk();
+      }
     }
 
     function runLocalNoKeyFallback(text) {
+      if (!modelRoot) return addLog('Load a .vsplat character first!', 'msg-err');
       const lower = text.toLowerCase();
       if (/get up|انهض/.test(lower)) { startGetUp(); return; }
       if (/^(stand|stand up|reset|idle|قف)$/i.test(lower)) { ragdollActive ? startGetUp() : resetPoseClean(); return; }
@@ -2578,13 +3173,19 @@ ${trainingEditor.value}
         return;
       }
 
-      // Direct match in retargeted GitHub assets
       for (const [k, entry] of ASSET_LIBRARY.entries()) {
         if (lower.includes(k) || lower.includes(entry.fileName.toLowerCase())) {
           startAssetPlayback({ asset: k, loop: true, moveSpeed: entry.rootSpeed || (/walk|run/.test(k) ? 1.25 : 0), styleEffect, boneOverrides });
           addLog(`Playing retargeted asset "${entry.fileName}"${styleEffect ? ' + ' + styleEffect : ''}.`, 'msg-bot');
           return;
         }
+      }
+
+      if (/^(say|speak|talk)\b/i.test(lower) && vsplatChar) {
+        const spoken = text.replace(/^(say|speak|talk)\s*/i, '').trim();
+        if (spoken) talkText.value = spoken;
+        startTalk();
+        return;
       }
 
       if (/walk|run|talk|dance|death|thumb|headshake|shake/.test(lower)) {
@@ -2631,6 +3232,7 @@ ${trainingEditor.value}
 
     // --- UI Actions ---
     document.getElementById('btnHitBot').onclick = () => {
+      if (!modelRoot) return addLog('Load a .vsplat character first!', 'msg-err');
       const f = charBasis ? getFacingVector(targetPose.hipYaw) : new THREE.Vector3(0, 0, 1);
       addLog('Physics: Heavy shove applied to torso!', 'msg-sys');
       activateRagdoll(new THREE.Vector3(-f.x * 2.6 + (Math.random() - 0.5) * 1.2, 0.7, -f.z * 2.6 + (Math.random() - 0.5) * 1.2), 'Spine2');
@@ -2662,11 +3264,31 @@ ${trainingEditor.value}
       btn.onclick = () => { applyHandPreset(btn.dataset.hand, targetPose); addLog(`Finger preset: ${btn.dataset.hand}`, 'msg-bot'); };
     });
 
-    const modelFileInput = document.getElementById('modelFileInput');
-    document.getElementById('uploadGlbBtn').onclick = () => modelFileInput.click();
-    modelFileInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0]; if (!file) return;
-      const url = URL.createObjectURL(file), isFbx = /\.fbx$/i.test(file.name);
+    // --- Character Loading (.vsplat primary, plus .glb/.gltf/.fbx fallback + Drag & Drop) ---
+    async function loadCharacterFromFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      if (/\.vsplat$/i.test(file.name)) {
+        try {
+          await loadVSplatCharacter(url + '#/' + file.name, file.name);
+        } catch (err) {
+          addLog('VSplat load failed: ' + (err?.message || err), 'msg-err');
+          statusBadge.textContent = 'VSplat load failed';
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+        }
+        return;
+      }
+
+      // Optional GLB/FBX model support
+      if (vsplatChar) {
+        scene.remove(vsplatChar);
+        try { vsplatChar.dispose?.(); } catch {}
+        vsplatChar = null; vsplatMeta = null;
+        talkBtn.disabled = true;
+        faceStatus.textContent = 'Non-vsplat model loaded.';
+      }
+      const isFbx = /\.fbx$/i.test(file.name);
       const onLoad = (obj, clips = []) => {
         try {
           initSkeleton(obj);
@@ -2674,9 +3296,11 @@ ${trainingEditor.value}
           if (clips.length) {
             for (const clip of clips) {
               const key = clip.name.toLowerCase().replace(/[_-]+/g, ' ').trim();
-              ASSET_LIBRARY.set(key, { key, fileName: `${file.name} - ${clip.name}`, rawObj: obj,
+              ASSET_LIBRARY.set(key, {
+                key, fileName: `${file.name} - ${clip.name}`, rawObj: obj,
                 rawClip: clip, clip, duration: clip.duration, mappedBones: Object.keys(bones).length,
-                rootDispMeters: 0, rootSpeed: 0, hipYCurve: [] });
+                rootDispMeters: 0, rootSpeed: 0, hipYCurve: [], splatClip: null
+              });
             }
             refreshAssetUI();
           }
@@ -2690,6 +3314,32 @@ ${trainingEditor.value}
       };
       if (isFbx) new FBXLoader().load(url, obj => onLoad(obj, obj.animations || []), undefined, err => addLog('FBX error: ' + err.message, 'msg-err'));
       else new GLTFLoader().load(url, g => onLoad(g.scene, g.animations || []), undefined, err => addLog('GLB error: ' + err.message, 'msg-err'));
+    }
+
+    const modelFileInput = document.getElementById('modelFileInput');
+    document.getElementById('uploadGlbBtn').onclick = () => modelFileInput.click();
+    modelFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) loadCharacterFromFile(file);
+      e.target.value = '';
+    });
+
+    const vsplatUrlInput = document.getElementById('vsplatUrlInput');
+    document.getElementById('loadVsplatUrlBtn').onclick = async () => {
+      const u = vsplatUrlInput.value.trim();
+      if (!u) return;
+      try {
+        await loadVSplatCharacter(u, u.split('/').pop().split('?')[0] || 'character.vsplat');
+      } catch (err) {
+        addLog('VSplat URL load failed: ' + (err?.message || err), 'msg-err');
+      }
+    };
+
+    viewport.addEventListener('dragover', (e) => { e.preventDefault(); });
+    viewport.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadCharacterFromFile(file);
     });
 
     async function loadTrainingFromRepo(ignoreLocal = false) {
@@ -2741,6 +3391,9 @@ ${trainingEditor.value}
       const dt = Math.min(clock.getDelta(), 0.04);
       try {
         renderPose(dt);
+        if (talking && vsplatChar) {
+          try { vsplatChar.update(dt); } catch {}
+        }
         stepClothCape(dt);
         physWorld.step(1 / 120, dt, 4);
         ballMesh.position.copy(ballBody.position); ballMesh.quaternion.copy(ballBody.quaternion);
@@ -2751,7 +3404,6 @@ ${trainingEditor.value}
       } catch (err) {
         const message = err?.stack || err?.message || String(err);
         const now = performance.now();
-        // Avoid flooding the UI/log and worsening a frame-loop failure.
         if (message !== lastRenderError || now - lastRenderErrorAt > 5000) {
           addLog('Render loop error: ' + message, 'msg-err');
           lastRenderError = message;
@@ -2761,49 +3413,28 @@ ${trainingEditor.value}
     }
     animate();
 
+    // --- Boot Arena, Training Brain, Repo Assets & Optional Default .vsplat ---
     loadTrainingFromRepo(false);
-    function loadDefaultXbot(urlIdx = 0) {
-      if (urlIdx >= XBOT_URLS.length) {
-        statusBadge.textContent = 'Xbot download failed — use Load Model for a local character.';
-        addLog('All default Xbot model URLs failed. Check internet access or load a local GLB.', 'msg-err');
-        return;
-      }
-      statusBadge.textContent = `Loading Xbot.glb (${urlIdx + 1}/${XBOT_URLS.length})...`;
-      addLog(`Trying Xbot model source ${urlIdx + 1}/${XBOT_URLS.length}...`, 'msg-sys');
-      new GLTFLoader().load(
-        XBOT_URLS[urlIdx],
-        async (gltf) => {
-          try {
-            initSkeleton(gltf.scene);
-            const embeddedClips = Array.isArray(gltf.animations) ? gltf.animations : [];
-            for (const clip of embeddedClips) {
-              const key = clip.name.toLowerCase().replace(/[_-]+/g, ' ').trim();
-              ASSET_LIBRARY.set(key, { key, fileName: `Xbot - ${clip.name}`, rawObj: gltf.scene,
-                rawClip: clip, clip, duration: clip.duration, mappedBones: Object.keys(bones).length,
-                rootDispMeters: 0, rootSpeed: 0, hipYCurve: [] });
-            }
-            refreshAssetUI();
-            addLog(`Xbot model loaded. Embedded clips registered: ${embeddedClips.length}.`, 'msg-sys');
-            addLog('Only clips embedded in Xbot or loaded from your GitHub/local assets will be available.', 'msg-sys');
-            statusBadge.textContent = `Xbot ready — ${Object.keys(bones).length} bones, ${Object.keys(ikHandles).filter(k => ikHandles[k].visible).length} IK joints, ${ASSET_LIBRARY.size} animation clips`;
-            await scanRepoAssets();
-          } catch (err) {
-            statusBadge.textContent = 'Character initialization failed';
-            addLog('Xbot initialization error: ' + (err?.message || err), 'msg-err');
-          }
-        },
-        (event) => {
-          if (event.total) statusBadge.textContent = `Loading Xbot.glb — ${Math.round(event.loaded / event.total * 100)}%`;
-        },
-        (err) => {
-          addLog(`Xbot source ${urlIdx + 1} failed: ${err?.message || err}`, 'msg-err');
-          loadDefaultXbot(urlIdx + 1);
+    (async () => {
+      const vsplatParam = urlParams.get('vsplat');
+      if (vsplatParam) {
+        vsplatUrlInput.value = vsplatParam;
+        try {
+          await loadVSplatCharacter(vsplatParam, vsplatParam.split('/').pop().split('?')[0] || 'character.vsplat');
+        } catch (err) {
+          addLog('VSplat param load failed: ' + (err?.message || err), 'msg-err');
         }
-      );
-    }
-    loadDefaultXbot(0);
+      } else {
+        try {
+          const probe = await fetch('./character.vsplat', { method: 'HEAD' });
+          if (probe.ok) await loadVSplatCharacter('./character.vsplat', 'character.vsplat');
+          else addLog('Arena ready! Click "Load .vsplat" (or drag & drop a .vsplat file / paste URL) to spawn your character.', 'msg-sys');
+        } catch {
+          addLog('Arena ready! Click "Load .vsplat" (or drag & drop a .vsplat file / paste URL) to spawn your character.', 'msg-sys');
+        }
+      }
+      await scanRepoAssets();
+    })();
   </script>
 </body>
 </html>
-```
-
